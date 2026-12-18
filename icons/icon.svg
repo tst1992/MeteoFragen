@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#132335"/><stop offset="1" stop-color="#0A121C"/>
+    </radialGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- Sonne in Messing hinter der Wolke -->
+  <g filter="url(#glow)" opacity=".7"><circle cx="300" cy="170" r="62" fill="#D8A544"/></g>
+  <circle cx="300" cy="170" r="54" fill="#D8A544"/>
+  <!-- Wolke in Topplichtweiss -->
+  <path d="M150 290c-30 0-52-22-52-50s22-50 52-50c6 0 12 1 17 3 12-34 44-57 82-57 44 0 80 31 87 73h6c30 0 54 24 54 54s-24 54-54 54H150z" fill="#F1F6FB"/>
+  <!-- Horizont mit den Positionslichtern -->
+  <rect x="96" y="352" width="320" height="6" rx="3" fill="#25405C"/>
+  <g filter="url(#glow)" opacity=".7">
+    <circle cx="176" cy="408" r="20" fill="#E8555E"/>
+    <circle cx="336" cy="408" r="20" fill="#3CC28C"/>
+  </g>
+  <circle cx="176" cy="408" r="16" fill="#E8555E"/>
+  <circle cx="256" cy="408" r="16" fill="#F1F6FB"/>
+  <circle cx="336" cy="408" r="16" fill="#3CC28C"/>
+</svg>

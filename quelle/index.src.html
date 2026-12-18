@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A121C">
+<meta name="description" content="Prüfungsfragen Wetterkunde für den Sportseeschifferschein üben: Musterlösungen, Wetterkarten, Lernstand. Offline nutzbar.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MeteoFragen">
+<title>MeteoFragen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<a class="skiplink" href="#inhalt">Zum Inhalt</a>
+
+<header class="top">
+  <div class="top-row">
+    <button class="icon-btn" id="zurueck" type="button" aria-label="Zurück" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="brand">
+      <span class="brand-name">MeteoFragen</span>
+      <span class="crumb" id="crumb">Wetterkunde · SSS</span>
+    </div>
+    <button class="icon-btn" id="btn-fortschritt" type="button" aria-label="Fortschritt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-liste" type="button" aria-label="Alle Fragen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-info" type="button" aria-label="So funktioniert MeteoFragen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>
+    </button>
+  </div>
+  <div class="horizon" aria-hidden="true"><i class="port"></i><i class="mast"></i><i class="stbd"></i></div>
+</header>
+
+<main id="inhalt" tabindex="-1">
+
+  <!-- ===================== Start ===================== -->
+  <section class="screen" id="s-start" aria-labelledby="start-titel">
+    <p class="eyebrow">Sportseeschifferschein · Wetterkunde</p>
+    <h1 class="h-display" id="start-titel">Prüfungsfragen üben</h1>
+    <p class="lede">76 Prüfungsfragen aus acht Themen. Antwort überlegen, Musterlösung ansehen, selbst bewerten.</p>
+    <p class="stand-zeile" id="stand-zeile"></p>
+
+    <p class="eyebrow" id="lbl-art">Übungsart</p>
+    <div class="choices" role="radiogroup" aria-labelledby="lbl-art" id="wahl-art">
+      <button type="button" class="choice" role="radio" data-wert="thema"><span class="choice-title">Ein Thema</span><span class="choice-sub">Die Fragen eines Skripts, z. B. Fronten und Trog</span></button>
+      <button type="button" class="choice" role="radio" data-wert="anteil"><span class="choice-title">Querschnitt</span><span class="choice-sub">Ein Anteil aller Fragen, anteilig aus allen Themen</span></button>
+      <button type="button" class="choice" role="radio" data-wert="schwach"><span class="choice-title">Schwächen üben</span><span class="choice-sub" id="schwach-sub">Fragen mit der höchsten Fehlerquote zuerst</span></button>
+    </div>
+
+    <div class="start-block" id="block-thema">
+      <p class="eyebrow" id="lbl-thema">Thema</p>
+      <div class="choices grid2" role="radiogroup" aria-labelledby="lbl-thema" id="wahl-thema"></div>
+      <div id="block-thema-anzahl">
+        <p class="eyebrow" id="lbl-thema-anzahl">Anzahl</p>
+        <div class="choices row3" role="radiogroup" aria-labelledby="lbl-thema-anzahl" id="wahl-thema-anzahl"></div>
+      </div>
+    </div>
+
+    <div class="start-block" id="block-anteil">
+      <p class="eyebrow" id="lbl-anteil">Anteil aller Fragen</p>
+      <div class="choices row5" role="radiogroup" aria-labelledby="lbl-anteil" id="wahl-anteil"></div>
+    </div>
+
+    <div class="start-block" id="block-schwach">
+      <p class="eyebrow" id="lbl-schwach-anzahl">Anzahl</p>
+      <div class="choices row3" role="radiogroup" aria-labelledby="lbl-schwach-anzahl" id="wahl-schwach-anzahl"></div>
+    </div>
+
+    <button class="cta" id="btn-start" type="button">Runde starten</button>
+    <button class="ghost" id="btn-liste2" type="button">Alle Fragen ansehen</button>
+    <button class="textlink" id="btn-info2" type="button">So funktioniert MeteoFragen</button>
+  </section>
+
+  <!-- ===================== Frage ===================== -->
+  <section class="screen" id="s-frage" hidden aria-labelledby="q-text">
+    <div class="meter" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin="0" id="meter"><i id="meter-i"></i></div>
+    <p class="plate-label" id="q-label"></p>
+    <h2 class="q-name" id="q-text" tabindex="-1"></h2>
+    <div class="bilder" id="q-bilder"></div>
+    <div class="teilfragen" id="q-teile"></div>
+    <p class="auftrag" id="q-auftrag" hidden></p>
+
+    <label class="notiz-label" for="notiz">Ihre Antwort <small>Notiz, wird nicht gespeichert</small></label>
+    <textarea class="feld kurz" id="notiz" placeholder="Stichworte notieren, dann die Musterlösung ansehen."></textarea>
+
+    <div class="aktionen" id="q-aktionen">
+      <button class="cta" id="btn-loesung" type="button">Musterlösung</button>
+      <div class="btn-row">
+        <button class="ghost brass" id="btn-legende" type="button" hidden>Legende Stationssymbole</button>
+        <button class="ghost" id="btn-skip" type="button">Überspringen</button>
+      </div>
+      <p class="kbd-hint" id="kbd-hint" hidden>Leertaste: Lösung · 1 / 2 / 3: bewerten</p>
+    </div>
+
+    <div id="q-auswertung" hidden>
+      <p class="eyebrow sub-eyebrow" id="loes-titel">Musterlösung</p>
+      <div id="q-loesung"></div>
+
+      <div class="bewerten" id="q-bewerten" hidden>
+        <p class="eyebrow">Wie gut wussten Sie es?</p>
+        <div class="bew-row">
+          <button type="button" class="bew ok" data-wert="1"><span class="dot"></span><b>Gewusst</b><small>1</small></button>
+          <button type="button" class="bew mid" data-wert="0.5"><span class="dot"></span><b>Teilweise</b><small>2</small></button>
+          <button type="button" class="bew no" data-wert="0"><span class="dot"></span><b>Nicht gewusst</b><small>3</small></button>
+        </div>
+      </div>
+      <button class="cta" id="btn-weiter" type="button" hidden>Weiter</button>
+      <button class="ghost brass" id="btn-legende2" type="button" hidden>Legende Stationssymbole</button>
+    </div>
+  </section>
+
+  <!-- ===================== Ergebnis ===================== -->
+  <section class="screen" id="s-ergebnis" hidden aria-labelledby="erg-titel">
+    <p class="eyebrow" id="erg-eyebrow">Ergebnis</p>
+    <h2 class="sr-only" id="erg-titel">Ergebnis der Runde</h2>
+    <p class="score mono" id="erg-score"></p>
+    <div class="tally"><span class="tally-num" id="erg-tally"></span><span class="tally-pct" id="erg-tally-text"></span></div>
+    <div class="facts" id="erg-facts"></div>
+    <p class="eyebrow" id="erg-liste-titel">Noch einmal ansehen</p>
+    <div class="misslist" id="erg-liste"></div>
+    <button class="cta" id="btn-fehler" type="button">Fehler nochmals üben</button>
+    <button class="ghost" id="btn-neu" type="button">Neue Runde, gleiche Auswahl</button>
+    <button class="ghost" id="btn-home" type="button">Zur Startseite</button>
+  </section>
+
+  <!-- ===================== Fortschritt ===================== -->
+  <section class="screen" id="s-fortschritt" hidden aria-labelledby="fs-titel">
+    <p class="eyebrow">Lernstand</p>
+    <h2 class="h-display" id="fs-titel">Fortschritt</h2>
+    <p class="lede" id="fs-lede"></p>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw good"></i>sicher</span>
+      <span><i class="sw mid"></i>teilweise</span>
+      <span><i class="sw bad"></i>unsicher</span>
+      <span><i class="sw"></i>neu</span>
+      <span>✎ Zeichenaufgabe</span>
+    </div>
+    <div id="fs-themen"></div>
+    <div class="datei-row">
+      <button class="ghost" id="btn-export" type="button">Lernstand speichern</button>
+      <button class="ghost" id="btn-import" type="button">Lernstand laden</button>
+    </div>
+    <input type="file" id="datei-import" accept="application/json,.json" hidden>
+    <button class="ghost danger" id="btn-reset" type="button">Lernstand zurücksetzen</button>
+  </section>
+
+  <!-- ===================== Liste ===================== -->
+  <section class="screen" id="s-liste" hidden aria-labelledby="li-titel">
+    <p class="eyebrow">Nachschlagen</p>
+    <h2 class="h-display" id="li-titel">Alle Fragen</h2>
+    <label class="sr-only" for="suche">Fragen und Antworten durchsuchen</label>
+    <input id="suche" type="search" placeholder="Suchen, z. B. Trog, Nebel, Mistral" autocomplete="off">
+    <p class="such-zahl" id="such-zahl" aria-live="polite"></p>
+    <div id="li-inhalt"></div>
+  </section>
+</main>
+
+<!-- ===================== Panels ===================== -->
+<div class="sheet-wrap" id="panel" hidden>
+  <div class="sheet-scrim" data-schliessen></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="panel-titel" id="panel-sheet">
+    <button class="sheet-grab" type="button" aria-label="Schliessen" data-schliessen></button>
+    <div class="sheet-head">
+      <div>
+        <p class="plate-label" id="panel-label"></p>
+        <h2 class="h-section" id="panel-titel" tabindex="-1"></h2>
+      </div>
+      <button class="icon-btn" type="button" aria-label="Schliessen" data-schliessen>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="panel-body"></div>
+    <div class="sheet-actions" id="panel-actions" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script id="meteo-daten" type="application/json">/*__DATEN__*/</script>
+<script>
+/* ==========================================================================
+   MeteoFragen
+   Teil 1: Daten, Lernstand und Auswahl (ohne DOM)
+   Teil 2: Ablauf der Runde und Oberfläche
+   ========================================================================== */
+"use strict";
+
+/* ---------------------------------------------------------------------------
+   Teil 1
+   --------------------------------------------------------------------------- */
+const DATEN = JSON.parse(document.getElementById("meteo-daten").textContent);
+const FRAGEN = DATEN.fragen;
+const THEMEN = DATEN.themen;
+const NACH_ID = new Map(FRAGEN.map((f) => [f.id, f]));
+const THEMA_NAME = Object.fromEntries(THEMEN.map((t) => [t.id, t.name]));
+const zaehlt = (f) => f.art === "normal";
+
+const Speicher = (() => {
+  const notfall = {};
+  let ok = true;
+  try { const k = "__meteo"; localStorage.setItem(k, "1"); localStorage.removeItem(k); } catch (e) { ok = false; }
+  return {
+    lesen(k, standard) {
+      try {
+        const roh = ok ? localStorage.getItem(k) : notfall[k];
+        return roh ? JSON.parse(roh) : standard;
+      } catch (e) { return standard; }
+    },
+    schreiben(k, wert) {
+      const roh = JSON.stringify(wert);
+      if (ok) { try { localStorage.setItem(k, roh); return; } catch (e) { /* voll */ } }
+      notfall[k] = roh;
+    },
+    dauerhaft: () => ok,
+  };
+})();
+
+const K_EINST = "meteo.einstellungen";
+const K_STAND = "meteo.lernstand";
+const VERLAUF_MAX = 10;
+
+function leererStand() { return { v: 1, runden: 0, fragen: {} }; }
+let stand = Speicher.lesen(K_STAND, leererStand());
+if (!stand || stand.v !== 1 || typeof stand.fragen !== "object") stand = leererStand();
+function standSpeichern() { Speicher.schreiben(K_STAND, stand); }
+
+function eintrag(id) { return stand.fragen[id] || null; }
+function quote(id) {
+  const e = eintrag(id);
+  if (!e || !e.verlauf || !e.verlauf.length) return null;
+  return e.verlauf.reduce((a, b) => a + b, 0) / e.verlauf.length;
+}
+function klasse(id) {
+  const f = NACH_ID.get(id);
+  if (!zaehlt(f)) return eintrag(id) && eintrag(id).n ? "gesehen" : "neu";
+  const q = quote(id);
+  if (q === null) return "neu";
+  if (q >= 0.8) return "sicher";
+  if (q >= 0.4) return "teilweise";
+  return "unsicher";
+}
+// "Schwäche": schon einmal nicht oder teilweise gewusst und seither nicht zweimal in Folge gewusst
+function istSchwach(id) {
+  const f = NACH_ID.get(id);
+  if (!zaehlt(f)) return false;
+  const e = eintrag(id);
+  if (!e || !e.verlauf || !e.verlauf.length) return false;
+  const v = e.verlauf, n = v.length;
+  if (n >= 2 && v[n - 1] === 1 && v[n - 2] === 1) return false;
+  return v.some((w) => w < 1);
+}
+function fehlerquote(id) { const q = quote(id); return q === null ? 0 : 1 - q; }
+
+function verbuchen(id, wert) {
+  const e = stand.fragen[id] || (stand.fragen[id] = { n: 0, zuletzt: 0, verlauf: [] });
+  e.n += 1;
+  e.zuletzt = stand.runden;
+  if (wert !== null) {
+    e.verlauf.push(wert);
+    if (e.verlauf.length > VERLAUF_MAX) e.verlauf.splice(0, e.verlauf.length - VERLAUF_MAX);
+  }
+  standSpeichern();
+}
+
+function mischen(liste) {
+  const a = liste.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Gewichtete Auswahl wie KVR II: nie gefragte zuerst, sonst
+// Runden seit letzter Abfrage × (1 + 3 × Fehlerquote) × Zufall 0,9–1,1
+function gewichtetWaehlen(pool, n) {
+  if (n >= pool.length) return pool.slice();
+  const prio = (f) => {
+    const e = eintrag(f.id);
+    if (!e || !e.n) return 1e6 + Math.random();
+    const seit = Math.max(1, stand.runden - e.zuletzt + 1);
+    const gew = zaehlt(f) ? 1 + 3 * fehlerquote(f.id) : 1.5;
+    return seit * gew * (0.9 + Math.random() * 0.2);
+  };
+  return pool.map((f) => [prio(f), f]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]);
+}
+
+// Anteil aller Fragen: aufgerundet, nach Themengrösse verteilt (grösster Rest)
+function anteilVerteilen(bruch) {
+  const total = Math.ceil(FRAGEN.length * bruch);
+  const groessen = THEMEN.map((t) => FRAGEN.filter((f) => f.thema === t.id).length);
+  const exakt = groessen.map((g) => (g * total) / FRAGEN.length);
+  const quote = exakt.map(Math.floor);
+  let rest = total - quote.reduce((a, b) => a + b, 0);
+  const reihenfolge = exakt.map((x, i) => [x - Math.floor(x), Math.random(), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, , i] of reihenfolge) { if (rest <= 0) break; if (quote[i] < groessen[i]) { quote[i]++; rest--; } }
+  return { total, quote };
+}
+
+const ANTEILE = [
+  { wert: "1/8", bruch: 1 / 8, titel: "⅛" },
+  { wert: "1/4", bruch: 1 / 4, titel: "¼" },
+  { wert: "1/3", bruch: 1 / 3, titel: "⅓" },
+  { wert: "1/2", bruch: 1 / 2, titel: "½" },
+  { wert: "alle", bruch: 1, titel: "Alle" },
+];
+
+function rundeZusammenstellen(e) {
+  if (e.art === "thema") {
+    const pool = FRAGEN.filter((f) => f.thema === e.thema);
+    const n = pool.length <= 6 || e.themaAnzahl === "alle" ? pool.length : Math.min(Number(e.themaAnzahl), pool.length);
+    return mischen(gewichtetWaehlen(pool, n));
+  }
+  if (e.art === "anteil") {
+    const a = ANTEILE.find((x) => x.wert === e.anteil) || ANTEILE[0];
+    const { quote } = anteilVerteilen(a.bruch);
+    let auswahl = [];
+    THEMEN.forEach((t, i) => { auswahl = auswahl.concat(gewichtetWaehlen(FRAGEN.filter((f) => f.thema === t.id), quote[i])); });
+    return mischen(auswahl);
+  }
+  if (e.art === "schwach") {
+    const pool = schwachePool();
+    const n = e.schwachAnzahl === "alle" ? pool.length : Math.min(Number(e.schwachAnzahl), pool.length);
+    return mischen(pool.slice(0, n));
+  }
+  return [];
+}
+function schwachePool() {
+  return FRAGEN.filter((f) => istSchwach(f.id))
+    .map((f) => [fehlerquote(f.id), Math.random(), f])
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .map((x) => x[2]);
+}
+
+/* ---------------------------------------------------------------------------
+   Teil 2
+   --------------------------------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const falten = (s) => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Mini-Markdown der Fragedaten: "- " Liste, "1. " nummeriert, "## " Titel, **fett**
+function md(text) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const zeilen = String(text || "").split("\n");
+  let html = "", liste = null, absatz = [];
+  const absatzEnde = () => { if (absatz.length) { html += "<p>" + absatz.map(inline).join("<br>") + "</p>"; absatz = []; } };
+  const listeEnde = () => { if (liste) { html += `</${liste}>`; liste = null; } };
+  for (const roh of zeilen) {
+    const z = roh.trimEnd();
+    let m;
+    if (!z.trim()) { absatzEnde(); listeEnde(); continue; }
+    if ((m = z.match(/^## (.*)$/))) { absatzEnde(); listeEnde(); html += `<p class="md-h">${inline(m[1])}</p>`; continue; }
+    if ((m = z.match(/^- (.*)$/))) { absatzEnde(); if (liste !== "ul") { listeEnde(); html += "<ul>"; liste = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = z.match(/^\d+\. (.*)$/))) { absatzEnde(); if (liste !== "ol") { listeEnde(); html += "<ol>"; liste = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    listeEnde(); absatz.push(z);
+  }
+  absatzEnde(); listeEnde();
+  return html;
+}
+function nurText(s) { return String(s || "").replace(/\*\*/g, "").replace(/^(## |- |\d+\. )/gm, ""); }
+
+const LUPE = '<span class="lupe" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>';
+function bilderHtml(liste, klein) {
+  return (liste || []).map((b, i) =>
+    `<button type="button" class="bild${klein ? " klein" : ""}" data-zoom="${esc(b.src)}" data-alt="${esc(b.alt)}" aria-label="Bild vergrössern: ${esc(b.alt)}"><img src="${esc(b.src)}" alt="${esc(b.alt)}" loading="${i ? "lazy" : "eager"}">${LUPE}</button>`
+  ).join("");
+}
+const istKlein = (b) => /\.(png|svg)$/.test(b.src);
+function bilderBlock(liste) {
+  if (!liste || !liste.length) return "";
+  return `<div class="bilder">${liste.map((b) => bilderHtml([b], istKlein(b))).join("")}</div>`;
+}
+
+function frageLabel(f) { return `${f.thema} ${THEMA_NAME[f.thema]} · ${f.titel || "Frage " + f.nr}`; }
+
+// Musterlösung einer Frage als HTML (Runde und Panels)
+function loesungHtml(f) {
+  let h = "";
+  const zeichnen = f.art !== "normal";
+  if (f.korrigiert) h += `<p class="korr">korrigiert gegenüber Skript</p>`;
+  if (f.teile) {
+    h += `<div class="teilfragen">` + f.teile.map((t) =>
+      `<div class="teilfrage"><span class="tf-nr">${esc(t.nr)}</span><span class="tf-text">${md(t.frage).replace(/^<p>|<\/p>$/g, "")}${t.punkte ? `<span class="tf-pkt">${t.punkte} P.</span>` : ""}</span>
+       <div class="tf-antwort loesung md">${md(t.antwort)}</div></div>`).join("") + `</div>`;
+  }
+  if (f.antwort) h += `<div class="loesung md${zeichnen ? " skizze" : ""}">${md(f.antwort)}</div>`;
+  h += bilderBlock(zeichnen ? f.loesungBilder : f.antwortBilder);
+  if (f.korrekturNotiz) h += `<p class="korr-notiz">${esc(f.korrekturNotiz)}</p>`;
+  if (zeichnen) h += `<span class="ohne-wertung">Zeichenaufgabe · zählt nicht zum Score</span>`;
+  return h;
+}
+
+function frageHtml(f) {
+  let h = "";
+  if (f.titel) h += `<span class="q-titel">${esc(f.titel)}</span>`;
+  h += md(f.frage);
+  return h;
+}
+
+/* ---------- Einstellungen ---------- */
+const STANDARD = { art: "thema", thema: "9.1", themaAnzahl: "alle", anteil: "1/4", schwachAnzahl: "7" };
+let einst = Object.assign({}, STANDARD, Speicher.lesen(K_EINST, {}));
+function einstSpeichern() { Speicher.schreiben(K_EINST, einst); }
+
+/* ---------- Bildschirme ---------- */
+let aktuell = "start";
+function zeige(name) {
+  for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== "s-" + name;
+  aktuell = name;
+  $("zurueck").hidden = name === "start";
+  const inRunde = name === "frage";
+  $("btn-fortschritt").hidden = inRunde;
+  $("btn-liste").hidden = inRunde;
+  const crumbs = { start: "Wetterkunde · SSS", ergebnis: "Ergebnis", fortschritt: "Fortschritt", liste: "Alle Fragen" };
+  if (!inRunde) $("crumb").textContent = crumbs[name] || "";
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Radiogruppen ---------- */
+function radiogruppe(el, optionen, gewaehlt, beiWahl) {
+  el.innerHTML = optionen.map((o) =>
+    `<button type="button" class="choice${o.span ? " span2" : ""}" role="radio" data-wert="${esc(o.wert)}" aria-checked="${o.wert === gewaehlt}" ${o.aus ? 'aria-disabled="true"' : ""} tabindex="${o.wert === gewaehlt ? 0 : -1}" ${o.aria ? `aria-label="${esc(o.aria)}"` : ""}>` +
+    `<span class="choice-title${o.klasse ? " " + o.klasse : ""}">${o.titel}</span>${o.sub ? `<span class="choice-sub">${esc(o.sub)}</span>` : ""}</button>`
+  ).join("");
+  el.onclick = (ev) => {
+    const b = ev.target.closest(".choice");
+    if (!b || b.getAttribute("aria-disabled") === "true") return;
+    beiWahl(b.dataset.wert);
+  };
+  el.onkeydown = (ev) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) return;
+    const knoepfe = [...el.querySelectorAll('.choice:not([aria-disabled="true"])')];
+    const i = knoepfe.indexOf(document.activeElement);
+    if (i < 0) return;
+    ev.preventDefault();
+    const j = (i + (ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1) + knoepfe.length) % knoepfe.length;
+    beiWahl(knoepfe[j].dataset.wert);
+    const neu = el.querySelector(`.choice[data-wert="${knoepfe[j].dataset.wert}"]`);
+    if (neu) neu.focus();
+  };
+}
+
+function startAufbauen() {
+  // Übungsart
+  const artEl = $("wahl-art");
+  for (const b of artEl.querySelectorAll(".choice")) {
+    b.setAttribute("aria-checked", String(b.dataset.wert === einst.art));
+    b.tabIndex = b.dataset.wert === einst.art ? 0 : -1;
+  }
+  artEl.onclick = (ev) => { const b = ev.target.closest(".choice"); if (b) { einst.art = b.dataset.wert; einstSpeichern(); startAufbauen(); } };
+  artEl.onkeydown = (ev) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) return;
+    ev.preventDefault();
+    const arten = ["thema", "anteil", "schwach"];
+    const i = arten.indexOf(einst.art);
+    einst.art = arten[(i + (ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1) + 3) % 3];
+    einstSpeichern(); startAufbauen();
+    artEl.querySelector(`[data-wert="${einst.art}"]`).focus();
+  };
+
+  $("block-thema").hidden = einst.art !== "thema";
+  $("block-anteil").hidden = einst.art !== "anteil";
+  $("block-schwach").hidden = einst.art !== "schwach";
+
+  // Thema
+  radiogruppe($("wahl-thema"), THEMEN.map((t) => {
+    const n = FRAGEN.filter((f) => f.thema === t.id).length;
+    return { wert: t.id, titel: `<span class="choice-tag">${t.id}</span>${esc(t.name)}`, sub: n === 1 ? "1 Frage" : `${n} ${t.id === "9.9" ? "Aufgaben" : "Fragen"}` };
+  }), einst.thema, (w) => { einst.thema = w; einstSpeichern(); startAufbauen(); });
+
+  const themaN = FRAGEN.filter((f) => f.thema === einst.thema).length;
+  $("block-thema-anzahl").hidden = themaN <= 6;
+  if (themaN > 6) {
+    if (einst.themaAnzahl !== "alle" && Number(einst.themaAnzahl) > themaN) einst.themaAnzahl = "alle";
+    radiogruppe($("wahl-thema-anzahl"), [
+      { wert: "7", titel: "7", sub: "Fragen" },
+      { wert: "15", titel: "15", sub: "Fragen", aus: themaN < 15 },
+      { wert: "alle", titel: "Alle", sub: `${themaN} Fragen` },
+    ], einst.themaAnzahl, (w) => { einst.themaAnzahl = w; einstSpeichern(); startAufbauen(); });
+  }
+
+  // Anteil
+  radiogruppe($("wahl-anteil"), ANTEILE.map((a) => {
+    const n = Math.ceil(FRAGEN.length * a.bruch);
+    return { wert: a.wert, titel: a.titel, klasse: "bruch", sub: `${n}`, aria: `${a.wert === "alle" ? "Alle" : a.wert}, ${n} Fragen` };
+  }), einst.anteil, (w) => { einst.anteil = w; einstSpeichern(); startAufbauen(); });
+
+  // Schwächen
+  const pool = schwachePool();
+  $("schwach-sub").textContent = pool.length
+    ? `${pool.length} ${pool.length === 1 ? "Frage" : "Fragen"} mit Fehlern, höchste Fehlerquote zuerst`
+    : "Noch keine Schwächen erfasst";
+  radiogruppe($("wahl-schwach-anzahl"), [
+    { wert: "7", titel: "7", sub: "Fragen", aus: pool.length < 1 },
+    { wert: "15", titel: "15", sub: "Fragen", aus: pool.length <= 7 },
+    { wert: "alle", titel: "Alle", sub: `${pool.length} Fragen`, aus: pool.length < 1 },
+  ], einst.schwachAnzahl, (w) => { einst.schwachAnzahl = w; einstSpeichern(); startAufbauen(); });
+
+  $("btn-start").disabled = einst.art === "schwach" && pool.length === 0;
+  $("btn-start").textContent = einst.art === "schwach" && pool.length === 0 ? "Noch keine Schwächen" : "Runde starten";
+
+  // Lernstand-Kurzzeile
+  const z = { sicher: 0, teilweise: 0, unsicher: 0, neu: 0 };
+  FRAGEN.filter(zaehlt).forEach((f) => { const k = klasse(f.id); if (z[k] !== undefined) z[k]++; });
+  $("stand-zeile").innerHTML = `Lernstand: <b class="g">${z.sicher}</b> sicher · <b>${z.teilweise}</b> teilweise · <b class="r">${z.unsicher}</b> unsicher · <b>${z.neu}</b> neu`;
+}
+
+/* ---------- Runde ---------- */
+let runde = null;
+const WDH_ABSTAND = 3, WDH_MAX = 2, SKIP_MAX = 2;
+
+function rundeStarten(fragen, quelle) {
+  if (!fragen.length) { toast("Keine Fragen in dieser Auswahl"); return; }
+  stand.runden += 1; standSpeichern();
+  runde = {
+    quelle: quelle || Object.assign({}, einst),
+    reihe: fragen.map((f) => ({ id: f.id, wdh: 0, skip: 0 })),
+    pos: 0,
+    gestellt: fragen.length,
+    ergebnis: new Map(),   // id -> erster Wert (1, 0.5, 0) oder null bei Zeichenaufgaben
+    spaeter: new Map(),    // id -> letzter Wert einer Wiederholung
+    wdhZahl: new Map(),
+    erledigt: new Set(),
+    vorzeitig: false,
+  };
+  zeige("frage");
+  frageZeigen();
+}
+
+function aktuelleFrage() { return runde.reihe[runde.pos]; }
+
+function frageZeigen() {
+  const eintragR = aktuelleFrage();
+  const f = NACH_ID.get(eintragR.id);
+  const erledigt = runde.erledigt.size;
+  $("meter-i").style.width = `${(erledigt / runde.gestellt) * 100}%`;
+  $("meter").setAttribute("aria-valuemax", String(runde.gestellt));
+  $("meter").setAttribute("aria-valuenow", String(erledigt));
+  $("crumb").textContent = `${erledigt} von ${runde.gestellt} erledigt`;
+
+  const nummer = Math.min(erledigt + 1, runde.gestellt);
+  const wdh = eintragR.wdh > 0 ? ` · <span class="wdh">Wiederholung ${eintragR.wdh} von ${WDH_MAX}</span>` : "";
+  $("q-label").innerHTML = `Frage ${nummer} von ${runde.gestellt} · ${esc(f.thema)}${f.titel ? "" : " Nr. " + f.nr}${wdh}`;
+
+  const qt = $("q-text");
+  qt.innerHTML = frageHtml(f);
+  qt.classList.toggle("lang", nurText(f.frage).length > 160);
+  $("q-bilder").innerHTML = (f.frageBilder || []).map((b) => bilderHtml([b], istKlein(b))).join("");
+  $("q-bilder").hidden = !(f.frageBilder || []).length;
+  $("q-teile").innerHTML = (f.teile || []).map((t) =>
+    `<div class="teilfrage"><span class="tf-nr">${esc(t.nr)}</span><span class="tf-text">${md(t.frage).replace(/^<p>|<\/p>$/g, "")}${t.punkte ? `<span class="tf-pkt">${t.punkte} P.</span>` : ""}</span></div>`).join("");
+  $("q-teile").hidden = !f.teile;
+
+  const zeichnen = f.art !== "normal";
+  const auftrag = $("q-auftrag");
+  auftrag.hidden = !zeichnen;
+  if (f.art === "karte") auftrag.textContent = "Zeichenaufgabe: Lösung auf einem Ausdruck oder in Gedanken einzeichnen, dann mit «Lösung» vergleichen. Zählt nicht zum Score.";
+  if (f.art === "skizze") auftrag.textContent = "Zeichenaufgabe: Skizze bzw. Zeichen auf Papier zeichnen, dann mit «Lösung» vergleichen. Zählt nicht zum Score.";
+
+  $("notiz").value = "";
+  $("notiz").readOnly = false;
+  $("notiz").hidden = f.art === "karte";
+  document.querySelector(".notiz-label").hidden = f.art === "karte";
+
+  $("btn-loesung").textContent = zeichnen ? "Lösung" : "Musterlösung";
+  $("btn-legende").hidden = !f.legende;
+  $("btn-skip").disabled = eintragR.skip >= SKIP_MAX || runde.pos >= runde.reihe.length - 1;
+  $("q-aktionen").hidden = false;
+  $("q-auswertung").hidden = true;
+  $("kbd-hint").hidden = !matchMedia("(hover:hover) and (pointer:fine)").matches;
+  qt.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function loesungZeigen() {
+  const f = NACH_ID.get(aktuelleFrage().id);
+  const zeichnen = f.art !== "normal";
+  $("q-aktionen").hidden = true;
+  $("q-auswertung").hidden = false;
+  $("loes-titel").textContent = zeichnen ? "Lösung" : "Musterlösung";
+  $("q-loesung").innerHTML = loesungHtml(f);
+  $("notiz").readOnly = true;
+  $("q-bewerten").hidden = zeichnen;
+  $("btn-weiter").hidden = !zeichnen;
+  $("btn-weiter").textContent = runde.erledigt.size + 1 >= runde.gestellt && runde.pos >= runde.reihe.length - 1 ? "Zum Ergebnis" : "Weiter";
+  $("btn-legende2").hidden = !f.legende;
+  $("loes-titel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+function bewerten(wert) {
+  const r = aktuelleFrage();
+  const f = NACH_ID.get(r.id);
+  const zeichnen = f.art !== "normal";
+  const erstes = !runde.ergebnis.has(r.id);
+  if (erstes) {
+    runde.ergebnis.set(r.id, zeichnen ? null : wert);
+    verbuchen(r.id, zeichnen ? null : wert);
+  } else if (!zeichnen) {
+    runde.spaeter.set(r.id, wert);
+  }
+  // Nicht gewusst: nach 3 anderen Fragen nochmals, höchstens 2-mal
+  if (!zeichnen && wert === 0 && r.wdh < WDH_MAX) {
+    const ziel = Math.min(runde.pos + 1 + WDH_ABSTAND, runde.reihe.length);
+    runde.reihe.splice(ziel, 0, { id: r.id, wdh: r.wdh + 1, skip: 0 });
+    runde.wdhZahl.set(r.id, r.wdh + 1);
+  } else {
+    runde.erledigt.add(r.id);
+  }
+  naechsteFrage();
+}
+
+function ueberspringen() {
+  const r = aktuelleFrage();
+  if (r.skip >= SKIP_MAX) return;
+  runde.reihe.splice(runde.pos, 1);
+  r.skip += 1;
+  const ziel = Math.min(runde.pos + WDH_ABSTAND, runde.reihe.length);
+  runde.reihe.splice(ziel, 0, r);
+  toast("Kommt später nochmals");
+  frageZeigen();
+}
+
+function naechsteFrage() {
+  runde.pos += 1;
+  if (runde.pos >= runde.reihe.length) { ergebnisZeigen(); return; }
+  frageZeigen();
+}
+
+/* ---------- Ergebnis ---------- */
+function ergebnisZeigen() {
+  zeige("ergebnis");
+  const werte = [...runde.ergebnis.entries()].filter(([, w]) => w !== null);
+  const zeichnen = [...runde.ergebnis.values()].filter((w) => w === null).length;
+  const summe = werte.reduce((a, [, w]) => a + w, 0);
+  const pct = werte.length ? Math.round((summe / werte.length) * 100) : 0;
+  $("erg-eyebrow").textContent = runde.vorzeitig ? `Vorzeitig beendet · ${runde.ergebnis.size} von ${runde.gestellt} Fragen gestellt` : "Ergebnis";
+  $("erg-score").textContent = werte.length ? `${pct} %` : "–";
+  const gew = werte.filter(([, w]) => w === 1).length;
+  const teil = werte.filter(([, w]) => w === 0.5).length;
+  const nicht = werte.filter(([, w]) => w === 0).length;
+  $("erg-tally").textContent = `${gew}/${werte.length}`;
+  $("erg-tally-text").textContent = "beim ersten Mal gewusst";
+  const facts = [];
+  if (teil) facts.push(`<span class="fact"><b>${teil}</b>teilweise</span>`);
+  if (nicht) facts.push(`<span class="fact"><b>${nicht}</b>nicht gewusst</span>`);
+  const nachWdh = [...runde.spaeter.entries()].filter(([id, w]) => w === 1 && runde.ergebnis.get(id) === 0).length;
+  if (nachWdh) facts.push(`<span class="fact"><b>${nachWdh}</b>nach Wiederholung gewusst</span>`);
+  if (zeichnen) facts.push(`<span class="fact"><b>${zeichnen}</b>Zeichenaufgaben ohne Wertung</span>`);
+  if (!teil && !nicht && werte.length) facts.push(`<span class="fact">alle beim ersten Mal gewusst</span>`);
+  $("erg-facts").innerHTML = facts.join("");
+
+  const fehler = werte.filter(([, w]) => w < 1).map(([id]) => id);
+  $("erg-liste-titel").hidden = !fehler.length;
+  $("erg-liste").innerHTML = fehler.map((id) => {
+    const f = NACH_ID.get(id);
+    const w = runde.ergebnis.get(id);
+    const spaet = runde.spaeter.get(id);
+    let status = w === 0.5 ? "teilweise gewusst" : "nicht gewusst";
+    if (w === 0 && spaet === 1) status += `, nach ${runde.wdhZahl.get(id)}. Wiederholung gewusst`;
+    else if (w === 0 && runde.wdhZahl.get(id) >= WDH_MAX) status += ", bleibt offen";
+    return `<button type="button" class="miss${w === 0.5 || spaet === 1 ? " teil" : ""}" data-id="${esc(id)}"><b>${esc(f.thema)}</b><span>${esc(f.titel ? f.titel + ": " : "")}${esc(kurz(nurText(f.frage), 110))}<small>${esc(status)}</small></span></button>`;
+  }).join("");
+  $("btn-fehler").hidden = !fehler.length;
+  $("btn-fehler").textContent = `Fehler nochmals üben (${fehler.length})`;
+  runde.fehler = fehler;
+  $("erg-score").focus?.();
+}
+function kurz(s, n) { s = s.replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+/* ---------- Fortschritt ---------- */
+function fortschrittZeigen() {
+  zeige("fortschritt");
+  const gezaehlt = FRAGEN.filter(zaehlt);
+  const z = { sicher: 0, teilweise: 0, unsicher: 0, neu: 0 };
+  gezaehlt.forEach((f) => z[klasse(f.id)]++);
+  $("fs-lede").textContent = `${stand.runden} ${stand.runden === 1 ? "Runde" : "Runden"} gespielt. Von ${gezaehlt.length} bewerteten Fragen sind ${z.sicher} sicher, ${z.teilweise} teilweise, ${z.unsicher} unsicher und ${z.neu} noch neu. Massgebend sind die letzten ${VERLAUF_MAX} Bewertungen je Frage.`;
+  $("fs-themen").innerHTML = THEMEN.map((t) => {
+    const fr = FRAGEN.filter((f) => f.thema === t.id);
+    const gz = fr.filter(zaehlt);
+    const k = { sicher: 0, teilweise: 0, unsicher: 0, neu: 0 };
+    gz.forEach((f) => k[klasse(f.id)]++);
+    const p = (n) => (gz.length ? (n / gz.length) * 100 : 0);
+    const kacheln = fr.map((f) => {
+      const kl = klasse(f.id);
+      const q = quote(f.id);
+      const e = eintrag(f.id);
+      const css = { sicher: "good", teilweise: "mid", unsicher: "bad" }[kl] || "";
+      const unten = !zaehlt(f) ? (e && e.n ? "gesehen" : "✎") : q === null ? "neu" : `${Math.round(q * 100)}%`;
+      const tip = !zaehlt(f) ? `Zeichenaufgabe, ${e && e.n ? e.n + "× gesehen" : "noch nicht gesehen"}` : q === null ? "noch nicht bewertet" : `${Math.round(q * 100)} % aus ${e.verlauf.length} Bewertungen`;
+      return `<button type="button" class="tile ${css}${zaehlt(f) ? "" : " zeichnen"}" data-id="${esc(f.id)}" title="${esc(tip)}" aria-label="${esc(f.thema + " " + (f.titel || "Frage " + f.nr) + ": " + tip)}"><b>${f.nr}</b><small>${esc(unten)}</small></button>`;
+    }).join("");
+    return `<div class="thema-stat"><div class="part-head"><h3>${esc(t.id)} ${esc(t.name)}</h3><span>${k.sicher}/${gz.length} sicher</span></div>
+      <div class="balken" role="img" aria-label="${k.sicher} sicher, ${k.teilweise} teilweise, ${k.unsicher} unsicher, ${k.neu} neu"><i class="g" style="width:${p(k.sicher)}%"></i><i class="m" style="width:${p(k.teilweise)}%"></i><i class="b" style="width:${p(k.unsicher)}%"></i></div>
+      <div class="lgrid">${kacheln}</div></div>`;
+  }).join("");
+}
+
+function exportieren() {
+  const d = new Date();
+  const tag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const blob = new Blob([JSON.stringify(Object.assign({ app: "MeteoFragen", gespeichert: d.toISOString() }, stand), null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `meteo-lernstand-${tag}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Lernstand gespeichert");
+}
+function importieren(datei) {
+  const leser = new FileReader();
+  leser.onload = () => {
+    try {
+      const d = JSON.parse(leser.result);
+      if (!d || d.v !== 1 || typeof d.fragen !== "object" || typeof d.runden !== "number") throw new Error("Format");
+      const neu = leererStand();
+      neu.runden = Math.max(0, Math.floor(d.runden));
+      for (const [id, e] of Object.entries(d.fragen)) {
+        if (!NACH_ID.has(id) || !e || !Array.isArray(e.verlauf)) continue;
+        neu.fragen[id] = {
+          n: Math.max(0, Math.floor(Number(e.n) || 0)),
+          zuletzt: Math.max(0, Math.floor(Number(e.zuletzt) || 0)),
+          verlauf: e.verlauf.filter((w) => w === 0 || w === 0.5 || w === 1).slice(-VERLAUF_MAX),
+        };
+      }
+      stand = neu; standSpeichern();
+      toast(`Lernstand geladen (${Object.keys(neu.fragen).length} Fragen)`);
+      fortschrittZeigen();
+    } catch (e) {
+      toast("Datei nicht erkannt. Bitte eine MeteoFragen-Lernstanddatei wählen.");
+    }
+  };
+  leser.readAsText(datei);
+}
+
+/* ---------- Liste ---------- */
+const SUCHTEXT = new Map(FRAGEN.map((f) => [f.id, falten([f.titel, f.frage, f.antwort, ...(f.teile || []).map((t) => t.frage + " " + t.antwort)].join(" "))]));
+function listeZeigen() {
+  zeige("liste");
+  listeFiltern();
+}
+function listeFiltern() {
+  const begriffe = falten($("suche").value).split(/\s+/).filter(Boolean);
+  const treffer = FRAGEN.filter((f) => begriffe.every((b) => SUCHTEXT.get(f.id).includes(b)));
+  $("such-zahl").textContent = begriffe.length ? `${treffer.length} von ${FRAGEN.length} Fragen` : `${FRAGEN.length} Fragen`;
+  $("li-inhalt").innerHTML = THEMEN.map((t) => {
+    const fr = treffer.filter((f) => f.thema === t.id);
+    if (!fr.length) return "";
+    return `<p class="teil-kopf">${esc(t.id)}<span>${esc(t.name)}</span></p>` + fr.map((f) =>
+      `<button type="button" class="such-zeile" data-id="${esc(f.id)}"><b>${f.nr}</b><span>${f.titel ? esc(f.titel) + ": " : ""}${esc(kurz(nurText(f.frage), 140))}${f.korrigiert ? "<small>korrigiert gegenüber Skript</small>" : ""}${f.art !== "normal" ? "<small>Zeichenaufgabe</small>" : ""}</span></button>`).join("");
+  }).join("");
+}
+
+/* ---------- Panels ---------- */
+let panelAusloeser = null, panelArt = null;
+function panelOeffnen(art, label, titel, body, aktionen, breit) {
+  panelAusloeser = document.activeElement;
+  panelArt = art;
+  $("panel-label").textContent = label || "";
+  $("panel-titel").textContent = titel;
+  $("panel-body").innerHTML = body;
+  $("panel-body").className = "sheet-body" + (art === "zoom" ? " zoom-body" : "");
+  $("panel-sheet").classList.toggle("breit", !!breit);
+  const akt = $("panel-actions");
+  akt.innerHTML = aktionen || "";
+  akt.hidden = !aktionen;
+  $("panel").hidden = false;
+  $("panel-body").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  $("panel-titel").focus();
+}
+function panelSchliessen() {
+  if ($("panel").hidden) return;
+  $("panel").hidden = true;
+  document.body.style.overflow = "";
+  panelArt = null;
+  if (panelAusloeser && document.contains(panelAusloeser)) panelAusloeser.focus();
+}
+
+function fragePanel(id) {
+  const f = NACH_ID.get(id);
+  const kl = klasse(id), q = quote(id);
+  const zustand = !zaehlt(f) ? "Zeichenaufgabe" : q === null ? "neu" : `${kl}, ${Math.round(q * 100)} %`;
+  let body = `<div class="q-name">${frageHtml(f)}</div>`;
+  body += bilderBlock(f.frageBilder);
+  body += `<p class="eyebrow sub-eyebrow">${f.art === "normal" ? "Musterlösung" : "Lösung"}</p>` + loesungHtml(f);
+  panelOeffnen("frage", `${f.thema} ${THEMA_NAME[f.thema]} · ${zustand}`, f.titel || `Frage ${f.nr}`, body, "", true);
+}
+
+function bildZoom(src, alt) {
+  panelOeffnen("zoom", "Bild · antippen zum Vergrössern", alt, `<img src="${esc(src)}" alt="${esc(alt)}">`, "", true);
+}
+
+function infoPanel() {
+  panelOeffnen("info", "Hilfe", "So funktioniert MeteoFragen", `
+    <h3 class="help-h">Übungsarten</h3>
+    <p><strong>Ein Thema:</strong> die Fragen eines Skripts (9.1 bis 9.9). Bei Themen mit mehr als 6 Fragen wählen Sie 7, 15 oder alle.</p>
+    <p><strong>Querschnitt:</strong> ⅛, ¼, ⅓, ½ oder alle 76 Fragen. Die Anzahl wird aufgerundet und anteilig nach Themengrösse aus allen Themen zusammengestellt.</p>
+    <p><strong>Schwächen üben:</strong> Fragen, die Sie schon bewertet haben, sortiert nach Fehlerquote. Eine Frage fällt heraus, sobald sie zweimal in Folge mit «gewusst» bewertet wurde.</p>
+    <h3 class="help-h">Ablauf einer Frage</h3>
+    <p>Antwort überlegen (auf Wunsch Stichworte ins Notizfeld), dann <strong>Musterlösung</strong>. Danach bewerten Sie sich selbst: <strong>gewusst</strong> (100 %), <strong>teilweise</strong> (50 %) oder <strong>nicht gewusst</strong> (0 %).</p>
+    <p>Aufgaben aus 9.9 werden immer vollständig gestellt, mit allen Teilfragen, und als Ganzes bewertet.</p>
+    <h3 class="help-h">Zeichenaufgaben</h3>
+    <p>Bei Aufgaben zum Einzeichnen in eine Karte ist die Lösung in der Karte entfernt. Bei Skizzen und Stationssymbolen zeichnen Sie auf Papier. «Lösung» zeigt die richtige Karte bzw. Skizze. Zeichenaufgaben zählen nicht zum Score.</p>
+    <h3 class="help-h">Hilfen</h3>
+    <p>Bei Fragen zu Stationssymbolen öffnet «Legende Stationssymbole» eine Übersicht der Zeichen. Bilder lassen sich antippen und vergrössern.</p>
+    <h3 class="help-h">Wiederholung</h3>
+    <p>Was Sie nicht wussten, kommt nach drei anderen Fragen nochmals, höchstens zweimal. Für Score und Lernstand zählt nur der erste Versuch. Überspringen stellt eine Frage zurück.</p>
+    <h3 class="help-h">Lernstand</h3>
+    <p>Pro Frage werden die letzten ${VERLAUF_MAX} Bewertungen gespeichert. Ab 80 % gilt eine Frage als sicher, ab 40 % als teilweise, darunter als unsicher. Bei der Auswahl kommen nie gefragte Fragen zuerst, danach häufiger die unsicheren und lange nicht gefragten. Unter «Fortschritt» können Sie den Lernstand als Datei speichern, auf einem anderen Gerät laden oder zurücksetzen.</p>
+    <h3 class="help-h">Tastatur</h3>
+    <p>Leertaste oder Enter: Musterlösung. 1, 2, 3: gewusst, teilweise, nicht gewusst. Escape schliesst Panels.</p>
+    <h3 class="help-h">Installation</h3>
+    <p>Im Browser «Zum Home-Bildschirm» (iPhone: Teilen-Menü) bzw. «App installieren» wählen. Danach läuft MeteoFragen auch ohne Netz. <span id="offline-status"></span></p>
+    <h3 class="help-h">Quelle und Korrekturen</h3>
+    <p>Fragen und Antworten stammen aus den Skripten «SSS Wetterkunde, Prüfungsfragen» 9.1 und 9.3 bis 9.9. 28 Antworten sind fachlich korrigiert oder ergänzt; sie tragen den Hinweis «korrigiert gegenüber Skript».</p>
+    <h3 class="help-h">Datenschutz</h3>
+    <p>Kein Server, keine Anmeldung, keine Übertragung. Der Lernstand bleibt im Browser dieses Geräts${Speicher.dauerhaft() ? "" : " (hier nur bis zum Schliessen, weil der Browser das Speichern blockiert)"}.</p>`);
+  const s = $("offline-status");
+  if (s) s.textContent = navigator.serviceWorker && navigator.serviceWorker.controller ? "Offlinebetrieb ist aktiv." : "Offlinebetrieb ist noch nicht aktiv.";
+}
+
+function legendePanel() {
+  const L = "#C6D3E0", W = "#F1F6FB", B = "#D8A544";
+  const kreis = (fill) => `<svg viewBox="0 0 64 40" aria-hidden="true">${fill}</svg>`;
+  const k = (inner) => kreis(`<circle cx="32" cy="20" r="11" fill="none" stroke="${W}" stroke-width="2"/>${inner}`);
+  const sektor = (anteil) => {
+    if (anteil === 1) return `<circle cx="32" cy="20" r="11" fill="${W}"/>`;
+    const a = anteil * 2 * Math.PI, x = 32 + 11 * Math.sin(a), y = 20 - 11 * Math.cos(a);
+    return `<path d="M32 20 L32 9 A11 11 0 ${anteil > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="${W}"/>`;
+  };
+  const zeichen = (svg) => `<svg viewBox="0 0 64 40" aria-hidden="true">${svg}</svg>`;
+  const txt = (t, size) => `<text x="32" y="${size > 20 ? 30 : 27}" text-anchor="middle" font-size="${size}" font-family="Georgia,serif" fill="${W}">${t}</text>`;
+  // Windpfeil: Schaft nach links (Wind aus W), Fiedern nach oben (Nordhalbkugel)
+  const pfeil = (fiedern) => {
+    let s = `<circle cx="52" cy="24" r="5" fill="none" stroke="${W}" stroke-width="2"/><line x1="47" y1="24" x2="8" y2="24" stroke="${W}" stroke-width="2"/>`;
+    let x = 8;
+    for (const f of fiedern) {
+      if (f === 50) { s += `<path d="M${x} 24 L${x - 4} 6 L${x + 8} 24 Z" fill="${W}"/>`; x += 10; }
+      else if (f === 10) { s += `<line x1="${x}" y1="24" x2="${x - 5}" y2="8" stroke="${W}" stroke-width="2"/>`; x += 7; }
+      else { s += `<line x1="${x}" y1="24" x2="${x - 2.5}" y2="16" stroke="${W}" stroke-width="2"/>`; x += 7; }
+    }
+    return zeichen(s);
+  };
+  const reihe = (svg, text) => `<div class="leg-reihe">${svg}<span>${text}</span></div>`;
+  const modell = `<svg class="leg-gross" viewBox="0 0 340 170" role="img" aria-label="Aufbau einer Stationsmeldung">
+    <circle cx="200" cy="95" r="13" fill="none" stroke="${W}" stroke-width="2.4"/>
+    <line x1="190.8" y1="104.2" x2="130" y2="150" stroke="${W}" stroke-width="2.4"/>
+    <line x1="130" y1="150" x2="112" y2="132" stroke="${W}" stroke-width="2.4"/>
+    <line x1="140" y1="142.5" x2="122" y2="124.5" stroke="${W}" stroke-width="2.4"/>
+    <text x="142" y="58" font-size="24" font-family="Georgia,serif" fill="${W}" text-anchor="end">8</text>
+    <text x="232" y="58" font-size="24" font-family="Georgia,serif" fill="${W}">1002</text>
+    <text x="150" y="104" font-size="30" font-family="Georgia,serif" fill="${W}" text-anchor="end">,</text>
+    <g font-size="12" fill="${B}" font-family="system-ui,sans-serif">
+      <text x="20" y="40">Temperatur °C</text>
+      <text x="232" y="30">Luftdruck hPa</text>
+      <text x="20" y="100">Wetter</text>
+      <text x="222" y="100">Bedeckung</text>
+      <text x="20" y="165">Windpfeil zeigt woher</text>
+    </g></svg>`;
+  panelOeffnen("legende", "Lernhilfe", "Legende Stationssymbole", `
+    <p>Beispiel aus Frage 9.5-4: SW 5, 20 kn, Sprühregen, 8 °C, 1002 hPa.</p>
+    ${modell}
+    <h3 class="help-h">Wind</h3>
+    <p>Der Schaft zeigt vom Stationskreis in die Richtung, <strong>aus der</strong> der Wind weht. Die Fiedern stehen am Ende des Schafts.</p>
+    <div class="leg">
+      ${reihe(pfeil([5]), "<b>halbe Fieder</b> = 5 kn")}
+      ${reihe(pfeil([10]), "<b>ganze Fieder</b> = 10 kn")}
+      ${reihe(pfeil([10, 10]), "<b>2 Fiedern</b> = 20 kn (Bft 5)")}
+      ${reihe(pfeil([10, 10, 5]), "<b>2½ Fiedern</b> = 25 kn (Bft 6)")}
+      ${reihe(pfeil([50]), "<b>Dreieck</b> = 50 kn")}
+    </div>
+    <h3 class="help-h">Wetter</h3>
+    <div class="leg">
+      ${reihe(zeichen(txt(",", 34)), "<b>Sprühregen</b> (Niesel)")}
+      ${reihe(zeichen(`<circle cx="32" cy="20" r="4.5" fill="${W}"/>`), "<b>Regen</b>")}
+      ${reihe(zeichen(txt("✱", 22)), "<b>Schnee</b>")}
+      ${reihe(zeichen(`<path d="M22 16h20M22 24h20" stroke="${W}" stroke-width="2.4"/>`), "<b>diesig</b> (feuchter Dunst)")}
+      ${reihe(zeichen(`<path d="M22 13h20M22 20h20M22 27h20" stroke="${W}" stroke-width="2.4"/>`), "<b>Nebel</b>")}
+      ${reihe(zeichen(`<path d="M24 12h16L32 28Z" fill="none" stroke="${W}" stroke-width="2.2"/>`), "<b>Schauer</b>")}
+      ${reihe(zeichen(`<path d="M22 31V9h18l-6 9h8l-8 10" fill="none" stroke="${W}" stroke-width="2.2" stroke-linejoin="round"/>`), "<b>Gewitter</b>")}
+    </div>
+    <h3 class="help-h">Bedeckung (vereinfachte Skala)</h3>
+    <div class="leg">
+      ${reihe(k(""), "<b>leer</b>: wolkenlos")}
+      ${reihe(k(sektor(0.25)), "<b>¼ gefüllt</b>: heiter bis ¼ bedeckt")}
+      ${reihe(k(sektor(0.5)), "<b>½ gefüllt</b>: halb bedeckt")}
+      ${reihe(k(sektor(0.75)), "<b>¾ gefüllt</b>: wolkig bis ¾ bedeckt")}
+      ${reihe(k(sektor(1)), "<b>gefüllt</b>: bedeckt")}
+      ${reihe(k(`<path d="M24.2 12.2l15.6 15.6M39.8 12.2L24.2 27.8" stroke="${W}" stroke-width="2"/>`), "<b>liegendes Kreuz</b>: Bedeckungsgrad fraglich")}
+    </div>
+    <p style="margin-top:12px">Ausführliche Skala: Bedeckungsgrad in <strong>Achteln</strong>. Wolken nur am Horizont (bis etwa 10° Höhe) zählen nicht.</p>`);
+}
+
+function beendenPanel() {
+  panelOeffnen("beenden", "Runde", "Runde beenden?",
+    `<p>Die bisher bewerteten Fragen bleiben im Lernstand. Sie sehen danach die Auswertung der gestellten Fragen.</p>`,
+    `<button class="cta" type="button" id="btn-beenden-ja">Runde beenden</button><button class="ghost" type="button" data-schliessen>Weiter üben</button>`);
+}
+function resetPanel() {
+  panelOeffnen("reset", "Lernstand", "Lernstand zurücksetzen?",
+    `<p>Alle Bewertungen und die Rundenzahl werden gelöscht. Das lässt sich nicht rückgängig machen. Tipp: vorher «Lernstand speichern».</p>`,
+    `<button class="ghost danger scharf" type="button" id="btn-reset-ja">Ja, Lernstand löschen</button><button class="ghost" type="button" data-schliessen>Abbrechen</button>`);
+}
+
+/* ---------- Toast ---------- */
+let toastZeit = null;
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastZeit);
+  toastZeit = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ---------- Ereignisse ---------- */
+function zurueck() {
+  if (!$("panel").hidden) { panelSchliessen(); return; }
+  if (aktuell === "frage" && runde) { beendenPanel(); return; }
+  zeige("start"); startAufbauen();
+}
+
+$("zurueck").addEventListener("click", zurueck);
+$("btn-fortschritt").addEventListener("click", () => { if (aktuell === "frage") { toast("Während der Runde nicht verfügbar"); return; } fortschrittZeigen(); });
+$("btn-liste").addEventListener("click", () => { if (aktuell === "frage") { toast("Während der Runde nicht verfügbar"); return; } listeZeigen(); });
+$("btn-liste2").addEventListener("click", listeZeigen);
+$("btn-info").addEventListener("click", infoPanel);
+$("btn-info2").addEventListener("click", infoPanel);
+$("btn-start").addEventListener("click", () => rundeStarten(rundeZusammenstellen(einst)));
+$("btn-loesung").addEventListener("click", loesungZeigen);
+$("btn-skip").addEventListener("click", ueberspringen);
+$("btn-legende").addEventListener("click", legendePanel);
+$("btn-legende2").addEventListener("click", legendePanel);
+$("btn-weiter").addEventListener("click", () => bewerten(null));
+$("q-bewerten").addEventListener("click", (ev) => { const b = ev.target.closest(".bew"); if (b) bewerten(Number(b.dataset.wert)); });
+$("btn-fehler").addEventListener("click", () => rundeStarten(mischen(runde.fehler.map((id) => NACH_ID.get(id))), runde.quelle));
+$("btn-neu").addEventListener("click", () => { const q = runde ? runde.quelle : einst; rundeStarten(rundeZusammenstellen(q), q); });
+$("btn-home").addEventListener("click", () => { zeige("start"); startAufbauen(); });
+$("btn-export").addEventListener("click", exportieren);
+$("btn-import").addEventListener("click", () => $("datei-import").click());
+$("datei-import").addEventListener("change", (ev) => { const d = ev.target.files[0]; if (d) importieren(d); ev.target.value = ""; });
+$("btn-reset").addEventListener("click", resetPanel);
+$("suche").addEventListener("input", listeFiltern);
+
+document.addEventListener("click", (ev) => {
+  const z = ev.target.closest("[data-zoom]");
+  if (z) { bildZoom(z.dataset.zoom, z.dataset.alt); return; }
+  if (ev.target.closest("[data-schliessen]")) { panelSchliessen(); return; }
+  const idEl = ev.target.closest(".miss[data-id], .tile[data-id], .such-zeile[data-id]");
+  if (idEl) { fragePanel(idEl.dataset.id); return; }
+  if (ev.target.id === "btn-beenden-ja") { panelSchliessen(); runde.vorzeitig = true; ergebnisZeigen(); return; }
+  if (ev.target.id === "btn-reset-ja") { stand = leererStand(); standSpeichern(); panelSchliessen(); toast("Lernstand zurückgesetzt"); fortschrittZeigen(); return; }
+  if (panelArt === "zoom" && ev.target.closest(".zoom-body img")) { $("panel-body").classList.toggle("gross"); }
+});
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { if (!$("panel").hidden) { ev.preventDefault(); panelSchliessen(); } return; }
+  if (!$("panel").hidden) {
+    if (ev.key === "Tab") { // Fokus im Panel halten
+      const f = [...$("panel-sheet").querySelectorAll("button,[href],input,textarea,select,[tabindex]:not([tabindex='-1'])")].filter((e) => !e.hidden && e.offsetParent !== null);
+      if (!f.length) return;
+      if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+    }
+    return;
+  }
+  if (aktuell !== "frage" || !runde) return;
+  const imFeld = ev.target.matches("textarea,input");
+  if (!$("q-aktionen").hidden) {
+    if ((ev.key === " " || ev.key === "Enter") && !imFeld) { ev.preventDefault(); loesungZeigen(); }
+    else if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); loesungZeigen(); }
+    return;
+  }
+  if (imFeld) return;
+  if (!$("q-bewerten").hidden && ["1", "2", "3"].includes(ev.key)) { ev.preventDefault(); bewerten({ 1: 1, 2: 0.5, 3: 0 }[ev.key]); }
+  else if (!$("btn-weiter").hidden && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); bewerten(null); }
+});
+
+startAufbauen();
+zeige("start");
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+window.__meteo = { FRAGEN, THEMEN, get stand() { return stand; }, get runde() { return runde; }, anteilVerteilen, rundeZusammenstellen, schwachePool };
+</script>
+</body>
+</html>

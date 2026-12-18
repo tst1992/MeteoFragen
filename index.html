@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A121C">
+<meta name="description" content="Prüfungsfragen Wetterkunde für den Sportseeschifferschein üben: Musterlösungen, Wetterkarten, Lernstand. Offline nutzbar.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MeteoFragen">
+<title>MeteoFragen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* ==========================================================================
+   MeteoFragen
+   Gestaltung übernommen aus KVR II.
+   Farbwelt: Positionslichter bei Nacht. Backbordrot, Steuerbordgrün,
+   Topplichtweiss auf Nachtsee. Zahlen laufen im Monospace.
+   ========================================================================== */
+
+
+:root{
+  --sea-900:#0A121C;
+  --sea-850:#0E1927;
+  --sea-800:#132335;
+  --sea-700:#1B3149;
+  --line:#25405C;
+  --line-soft:#1A2C40;
+
+  --fog:#C6D3E0;
+  --fog-dim:#7E93A9;
+  --white-light:#F1F6FB;
+
+  --stbd:#3CC28C;         /* Steuerbord: richtig */
+  --stbd-dim:#16382C;
+  --port:#E8555E;         /* Backbord: falsch */
+  --port-dim:#3D1A20;
+  --brass:#D8A544;        /* teilweise, Hinweise */
+  --brass-dim:#3A2E14;
+
+  --r:14px;
+  --tap:44px;
+
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+
+*{box-sizing:border-box}
+/* Muss vor allen display-Regeln stehen, sonst fangen ausgeblendete Overlays Klicks ab. */
+[hidden]{display:none!important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--sea-900);
+  color:var(--fog);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom);
+  overflow-wrap:break-word;
+}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.skiplink{position:absolute;left:-9999px;top:0;background:var(--brass);color:#1A1204;padding:10px 14px;z-index:60;border-radius:0 0 8px 0}
+.skiplink:focus{left:0}
+
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:6px}
+
+/* ---------- Kopfzeile ---------- */
+.top{position:sticky;top:0;z-index:30;background:var(--sea-900);padding-top:env(safe-area-inset-top)}
+.top-row{display:flex;align-items:center;gap:6px;padding:8px 10px;max-width:660px;margin:0 auto}
+.brand{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-left:4px}
+.brand-name{font-size:.82rem;font-weight:650;letter-spacing:.10em;text-transform:uppercase;color:var(--white-light)}
+.crumb{font-size:.72rem;color:var(--fog-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Signatur: die drei Positionslichter als Horizontlinie */
+.horizon{display:flex;height:2px}
+.horizon i{flex:1}
+.horizon .port{background:linear-gradient(90deg,var(--port),rgba(232,85,94,.15))}
+.horizon .mast{background:rgba(241,246,251,.30);flex:.5}
+.horizon .stbd{background:linear-gradient(90deg,rgba(60,194,140,.15),var(--stbd))}
+
+.icon-btn{
+  min-width:var(--tap);min-height:var(--tap);
+  display:grid;place-items:center;
+  background:none;border:0;color:var(--fog-dim);cursor:pointer;border-radius:10px;padding:0;
+}
+.icon-btn:hover{color:var(--white-light);background:var(--sea-800)}
+.icon-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Layout ---------- */
+main{max-width:640px;margin:0 auto;padding:20px 16px 96px}
+.screen{animation:rise .28s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.h-display{
+  font-size:clamp(2rem,9vw,2.9rem);line-height:1.03;margin:8px 0 12px;
+  color:var(--white-light);font-weight:680;letter-spacing:-.025em;
+}
+.h-section{font-size:1.18rem;margin:0;color:var(--white-light);font-weight:640;letter-spacing:-.01em}
+.lede{color:var(--fog-dim);margin:0 0 26px;font-size:.95rem}
+.eyebrow{
+  font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--fog-dim);margin:0 0 10px;font-weight:640;
+}
+
+/* ---------- Auswahlkacheln ---------- */
+.choices{display:grid;gap:8px;margin-bottom:28px}
+.choices.row4{grid-template-columns:repeat(4,1fr)}
+.choice{
+  display:flex;flex-direction:column;gap:3px;text-align:left;
+  min-height:var(--tap);padding:13px 15px;
+  background:var(--sea-850);border:1px solid var(--line-soft);border-radius:var(--r);
+  color:var(--fog);cursor:pointer;font:inherit;transition:border-color .15s,background .15s;
+}
+.choices.row4 .choice{align-items:center;text-align:center;padding:14px 4px}
+.choice:hover{border-color:var(--line)}
+.choice[aria-checked="true"]{border-color:var(--stbd);background:var(--sea-800)}
+.choice-title{color:var(--white-light);font-weight:620;font-size:.98rem}
+.choices.row4 .choice-title{font-family:var(--mono);font-size:1.35rem;font-weight:600;line-height:1.1}
+.choice-sub{font-size:.8rem;color:var(--fog-dim);line-height:1.35}
+
+/* ---------- Knöpfe ---------- */
+.cta{
+  display:block;width:100%;min-height:52px;margin-top:8px;
+  background:var(--stbd);color:#04150E;border:0;border-radius:var(--r);
+  font:inherit;font-weight:680;font-size:1rem;cursor:pointer;transition:filter .15s,opacity .15s;
+}
+.cta:hover{filter:brightness(1.08)}
+.cta:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.ghost{
+  display:block;width:100%;min-height:var(--tap);margin-top:8px;
+  background:none;color:var(--fog-dim);border:1px solid var(--line-soft);border-radius:var(--r);
+  font:inherit;font-size:.92rem;cursor:pointer;
+}
+.ghost:hover{color:var(--white-light);border-color:var(--line)}
+.ghost:disabled{opacity:.45;cursor:not-allowed}
+.ghost:disabled:hover{color:var(--fog-dim);border-color:var(--line-soft)}
+.ghost.danger:hover{color:var(--port);border-color:var(--port)}
+.ghost.brass{color:var(--brass);border-color:rgba(216,165,68,.45)}
+.ghost.brass:hover{border-color:var(--brass);color:var(--brass)}
+.ghost.nochmals{margin-top:22px}
+.ghost.nochmals[aria-pressed="true"]{color:var(--stbd);border-color:var(--stbd);background:var(--stbd-dim)}
+.ghost.nochmals[aria-pressed="true"]::before{content:"✓ "}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.textlink{background:none;border:0;padding:6px 0;margin-top:14px;color:var(--fog-dim);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.textlink:hover{color:var(--white-light)}
+
+/* ---------- Fortschrittsbalken der Runde ---------- */
+.meter{height:3px;background:var(--line-soft);border-radius:2px;overflow:hidden;margin-bottom:22px}
+.meter i{display:block;height:100%;background:var(--stbd);width:0;transition:width .3s ease}
+
+/* ---------- Fragekopf ---------- */
+.plate-label{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--fog-dim);margin:0 0 8px;font-family:var(--mono)}
+.plate-label .wdh{color:var(--brass)}
+.q-name{font-size:clamp(1.3rem,5.2vw,1.65rem);line-height:1.25;color:var(--white-light);font-weight:640;margin:0;letter-spacing:-.015em}
+
+.answer-area{margin-top:22px}
+textarea#antwort{
+  width:100%;min-height:140px;padding:12px 14px;
+  background:var(--sea-900);border:1px solid var(--line);border-radius:10px;
+  color:var(--white-light);font:inherit;font-size:1rem;line-height:1.55;
+  resize:vertical;display:block;
+}
+textarea#antwort::placeholder{color:#5B6E82}
+textarea#antwort:focus{border-color:var(--stbd);outline:none}
+textarea#antwort[readonly]{border-color:var(--line-soft);color:var(--fog);cursor:default;min-height:0;resize:none;overflow:hidden}
+.kbd-hint{margin:6px 0 0;font-size:.74rem;color:#5B6E82;text-align:right}
+
+.hint-note{
+  display:flex;gap:10px;align-items:flex-start;
+  margin:10px 0 0;padding:10px 12px;border-radius:10px;
+  background:linear-gradient(var(--brass-dim),var(--sea-850));border:1px solid rgba(216,165,68,.4);
+  font-size:.9rem;color:var(--fog);
+}
+.hint-note b{color:var(--brass);font-weight:640;flex:none}
+
+/* ---------- Rückmeldung ---------- */
+.verdict{
+  display:flex;align-items:flex-start;gap:12px;
+  margin-top:18px;padding:14px 12px 14px 14px;
+  border:1px solid var(--line-soft);border-radius:var(--r);background:var(--sea-850);
+}
+.verdict.ok{border-color:var(--stbd);background:linear-gradient(var(--stbd-dim),var(--sea-850))}
+.verdict.no{border-color:var(--port);background:linear-gradient(var(--port-dim),var(--sea-850))}
+.verdict.skip{border-color:var(--brass);background:linear-gradient(var(--brass-dim),var(--sea-850))}
+/* Die Lampe ist Sektorlicht, nicht blosser Punkt */
+.lamp{width:14px;height:14px;border-radius:50%;flex:none;margin-top:4px;background:var(--fog-dim)}
+.verdict.ok .lamp{background:var(--stbd);box-shadow:0 0 0 4px rgba(60,194,140,.16)}
+.verdict.no .lamp{background:var(--port);box-shadow:0 0 0 4px rgba(232,85,94,.16)}
+.verdict.skip .lamp{background:var(--brass);box-shadow:0 0 0 4px rgba(216,165,68,.16)}
+.verdict-text{flex:1;min-width:0}
+.verdict-head{margin:0;font-weight:660;color:var(--white-light);font-size:1rem}
+.verdict-head:focus{outline:none}
+.verdict-sub{margin:3px 0 0;font-size:.88rem;color:var(--fog-dim)}
+.verdict-sub b{color:var(--fog);font-weight:620}
+
+.sub-eyebrow{margin-top:22px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.chip{
+  font-size:.83rem;padding:5px 10px;border-radius:999px;
+  background:var(--sea-800);border:1px solid var(--line-soft);color:var(--fog);
+}
+.chip.hit{border-color:var(--stbd);color:var(--stbd);background:rgba(60,194,140,.08)}
+.chip.fehlt{opacity:.55}
+.chip i{font-style:normal;margin-right:5px}
+.chip .pf{font-family:var(--mono);color:var(--brass);margin-left:4px;font-size:.75rem}
+.chip.hit .pf{color:var(--stbd)}
+
+/* ---------- Musterlösung ---------- */
+.loesung{
+  background:var(--sea-850);border:1px solid var(--line-soft);border-left:3px solid var(--stbd);
+  border-radius:0 var(--r) var(--r) 0;padding:14px 16px;
+}
+.loesung p{margin:0;font-size:.95rem;color:var(--fog);line-height:1.6}
+.loesung ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.loesung li{font-size:.95rem;color:var(--fog);line-height:1.5}
+.loesung li::marker{color:var(--brass)}
+.anmerkung{margin:10px 0 0;font-size:.85rem;color:var(--brass);line-height:1.45}
+.anmerkung b{font-weight:640}
+
+/* ---------- Ergebnis ---------- */
+.score{font-size:clamp(2.8rem,14vw,3.8rem);line-height:1;color:var(--white-light);margin:10px 0 8px;font-weight:600}
+.tally{display:flex;align-items:baseline;gap:9px;margin:4px 0 6px;flex-wrap:wrap}
+.tally-num{font-family:var(--mono);font-size:1.5rem;color:var(--white-light);font-weight:600;line-height:1}
+.tally-pct{font-size:.9rem;color:var(--fog-dim)}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 26px}
+.fact{font-size:.8rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line-soft);color:var(--fog-dim);background:var(--sea-850)}
+.fact b{font-family:var(--mono);color:var(--white-light);font-weight:600;margin-right:4px}
+
+.misslist{margin:6px 0 24px;display:grid;gap:6px}
+.miss{
+  display:flex;gap:12px;align-items:baseline;padding:11px 13px;width:100%;text-align:left;
+  background:var(--sea-850);border:0;border-left:3px solid var(--port);border-radius:0 10px 10px 0;
+  color:var(--fog);font:inherit;cursor:pointer;
+}
+.miss:hover{background:var(--sea-800)}
+.miss.later{border-left-color:var(--brass)}
+.miss b{font-family:var(--mono);color:var(--white-light);flex:none;font-weight:600;min-width:2ch;text-align:right}
+.miss span{font-size:.9rem;color:var(--fog);line-height:1.35;flex:1;min-width:0}
+.miss small{display:block;font-size:.74rem;color:var(--fog-dim);margin-top:2px}
+.miss.later small{color:var(--brass)}
+
+/* ---------- Fragenliste ---------- */
+input#suche{
+  width:100%;min-height:var(--tap);padding:12px 14px;
+  background:var(--sea-900);border:1px solid var(--line);border-radius:10px;
+  color:var(--white-light);font:inherit;font-size:1rem;
+}
+input#suche::placeholder{color:#5B6E82}
+input#suche:focus{border-color:var(--stbd);outline:none}
+.such-zahl{margin:12px 0 14px;font-size:.8rem;color:var(--fog-dim);font-family:var(--mono)}
+.such-zeile{
+  display:flex;gap:12px;align-items:baseline;text-align:left;width:100%;
+  margin-bottom:8px;padding:13px 15px;
+  background:var(--sea-850);border:1px solid var(--line-soft);border-radius:var(--r);
+  color:var(--fog);cursor:pointer;font:inherit;transition:border-color .15s;
+}
+.such-zeile:hover{border-color:var(--line)}
+.such-zeile b{font-family:var(--mono);color:var(--fog-dim);font-weight:600;flex:none;min-width:2ch;text-align:right;font-size:.85rem}
+.such-zeile span{color:var(--white-light);font-size:.94rem;line-height:1.35}
+
+/* ---------- Panels ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet-scrim{position:absolute;inset:0;background:rgba(4,9,15,.7);animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  position:relative;width:100%;max-width:640px;max-height:88vh;
+  background:var(--sea-850);border:1px solid var(--line-soft);border-bottom:0;
+  border-radius:20px 20px 0 0;display:flex;flex-direction:column;
+  animation:slide .26s cubic-bezier(.22,.9,.3,1) both;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+@keyframes slide{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-grab{height:22px;flex:none;cursor:pointer;display:grid;place-items:center;background:none;border:0;width:100%}
+.sheet-grab::after{content:"";width:38px;height:4px;border-radius:2px;background:var(--line)}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 16px 12px;border-bottom:1px solid var(--line-soft)}
+.sheet-head .plate-label{margin-bottom:4px}
+.sheet-head .h-section{font-size:1.02rem;line-height:1.35}
+.sheet-body{padding:16px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.sheet-body .loesung{background:var(--sea-900)}
+.sheet-body .eyebrow{font-size:.68rem;color:var(--fog-dim);margin:4px 0 10px}
+.sheet-body .eyebrow.sub-eyebrow{margin-top:22px}
+.eigene{margin:0 0 20px;padding:12px 14px;border-radius:10px;border:1px dashed var(--line);background:var(--sea-900);font-size:.92rem;color:var(--fog);white-space:pre-wrap}
+.eigene.leer{color:var(--fog-dim);font-style:italic}
+
+.help-h{color:var(--white-light);font-size:.95rem;margin:22px 0 6px;font-weight:640}
+.help-h:first-child{margin-top:0}
+.sheet-body p{margin:0 0 10px;font-size:.92rem;color:var(--fog-dim)}
+.sheet-body p strong{color:var(--fog)}
+.sheet-body .loesung p{color:var(--fog);margin:0}
+.keyline{border:0;border-top:1px solid var(--line-soft);margin:20px 0}
+.sheet-actions{padding:4px 16px 18px}
+
+/* ---------- Hinweis unten ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:60;background:var(--sea-700);border:1px solid var(--line);color:var(--white-light);
+  padding:11px 17px;border-radius:999px;font-size:.88rem;animation:fade .2s ease both;max-width:92vw;text-align:center;
+}
+
+@media (min-width:520px){
+  .choices.row4 .choice{padding:16px 6px}
+}
+@media (max-width:359px){
+  .choices.row4{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* ==========================================================================
+   Ergänzungen KVR II
+   ========================================================================== */
+
+/* ---------- Startseite ---------- */
+.choices.grid2{grid-template-columns:1fr 1fr}
+.choices.grid2 .span2{grid-column:1/-1}
+.choices.row5{grid-template-columns:repeat(5,1fr);gap:6px}
+.choices.row5 .choice{align-items:center;text-align:center;padding:13px 2px}
+.choices.row5 .choice-title{font-family:var(--mono);font-size:1.2rem;font-weight:600;line-height:1.1}
+.choices.row5 .choice-sub{font-size:.72rem}
+.choice-tag{font-family:var(--mono);color:var(--fog-dim);font-weight:500;margin-right:6px}
+.choice[aria-disabled="true"]{opacity:.32;cursor:not-allowed}
+.choice[aria-disabled="true"]:hover{border-color:var(--line-soft)}
+
+/* ---------- Frage ---------- */
+.q-kontext{margin:0 0 12px;font-size:.86rem;color:var(--fog-dim);line-height:1.45}
+.q-kontext b{color:var(--fog);font-weight:620}
+.q-kontext span{display:block}
+.q-name .mono{font-weight:600}
+.q-frage{margin:10px 0 0;color:var(--fog-dim);font-size:.95rem}
+.auftrag{
+  margin:18px 0 0;padding:10px 12px;border-radius:10px;
+  border:1px dashed rgba(216,165,68,.45);color:var(--brass);font-size:.88rem;line-height:1.45;
+}
+
+.feld-label{
+  display:block;margin:16px 0 6px;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--fog-dim);font-weight:640;
+}
+.feld-label .mono{letter-spacing:0;text-transform:none;color:var(--brass);font-size:.8rem;margin-right:4px}
+.feld{
+  width:100%;min-height:var(--tap);padding:11px 13px;display:block;
+  background:var(--sea-900);border:1px solid var(--line);border-radius:10px;
+  color:var(--white-light);font:inherit;font-size:1rem;line-height:1.5;
+}
+textarea.feld{min-height:132px;resize:vertical}
+textarea.feld.kurz{min-height:68px}
+.feld::placeholder{color:#5B6E82}
+.feld:focus{border-color:var(--stbd);outline:none}
+.feld:disabled,.feld[readonly]{border-color:var(--line-soft);color:var(--fog);opacity:1;-webkit-text-fill-color:var(--fog);resize:none}
+.feld.ist-ok{border-color:rgba(60,194,140,.65)!important}
+.feld.ist-no{border-color:rgba(232,85,94,.65)!important}
+select.feld{
+  appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237E93A9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:18px;
+}
+select.feld option{background:var(--sea-850);color:var(--white-light)}
+input.feld.nr{font-family:var(--mono);text-align:center;font-size:1.1rem;max-width:120px}
+#hinweis-text{white-space:pre-line}
+.loes-block .eyebrow.sub-eyebrow{margin-top:16px}
+
+/* ---------- Rückmeldung ---------- */
+.i-btn{
+  flex:none;width:var(--tap);height:var(--tap);margin:-4px -2px -4px 0;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  background:var(--sea-900);border:1px solid var(--line);color:var(--white-light);
+  font:italic 700 1.25rem/1 Georgia,"Times New Roman",serif;
+}
+.i-btn:hover{border-color:var(--fog-dim)}
+.verdict.skip .verdict-head{color:var(--white-light)}
+.chip.no{border-color:rgba(232,85,94,.6);color:#F08A91;background:rgba(232,85,94,.08)}
+
+.loes-zeile{margin:0;font-size:.95rem;color:var(--fog);line-height:1.5}
+.loes-zeile + .loes-zeile{margin-top:6px}
+.loes-zeile b{color:var(--white-light);font-weight:640}
+.loes-zeile .mono{color:var(--brass)}
+.loes-zeile small{display:block;color:var(--fog-dim);font-size:.82rem;margin-top:4px}
+.loes-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.loes-block .eyebrow{margin-bottom:6px;font-size:.64rem}
+
+/* Textvergleich Regel 5 / 6 */
+.diff{font-size:.93rem;line-height:1.65;color:var(--fog)}
+.diff .fehlt{color:#F08A91;text-decoration:underline;text-decoration-style:wavy;text-decoration-color:rgba(232,85,94,.7);text-underline-offset:3px}
+.diff .zuviel{color:#F08A91;text-decoration:line-through;text-decoration-color:rgba(232,85,94,.8)}
+.diff-legende{margin:8px 0 0;font-size:.78rem;color:var(--fog-dim)}
+
+/* ---------- Regeltext ---------- */
+.regeltext{display:grid;gap:9px}
+.rt{display:flex;gap:8px;margin:0;font-size:.93rem;line-height:1.55;color:var(--fog)}
+.rt .mk{flex:none;min-width:2.3em;font-family:var(--mono);font-size:.85rem;color:var(--brass);padding-top:.12em}
+.rt.l0{display:block}
+.rt.l2{padding-left:1.7em}
+.rt.l2 .mk{min-width:2.6em}
+.rt.l3{padding-left:3.4em}
+.rt.einzug{padding-left:calc(2.3em + 8px)}
+.sheet-body .rt{color:var(--fog)}
+.rt-kontext{margin:0 0 14px;font-size:.84rem;color:var(--fog-dim);line-height:1.45}
+
+/* ---------- Liste ---------- */
+.teil-kopf{margin:24px 0 10px;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--fog-dim);font-weight:640}
+.teil-kopf:first-of-type{margin-top:6px}
+.teil-kopf span{text-transform:none;letter-spacing:0;color:var(--fog);font-size:.82rem;margin-left:6px;font-weight:560}
+.such-zeile small{display:block;font-size:.76rem;color:var(--fog-dim);margin-top:2px}
+.miss span small{color:var(--fog-dim)}
+
+@media (max-width:359px){
+  .choices.row5{grid-template-columns:repeat(3,1fr)}
+  .choices.grid2{grid-template-columns:1fr}
+}
+
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px;margin-bottom:26px}
+.tile{aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:1px;background:var(--sea-850);border:1px solid var(--line-soft);border-radius:11px;color:var(--fog-dim);font-family:var(--mono);cursor:pointer;font-size:1.15rem;padding:0}
+.tile:hover{border-color:var(--line)}
+.tile b{font-weight:600;color:var(--white-light)}
+.tile small{font-size:.62rem;letter-spacing:.02em}
+.tile.good{border-color:var(--stbd);color:var(--stbd)}
+.tile.mid{border-color:var(--brass);color:var(--brass)}
+.tile.bad{border-color:var(--port);color:var(--port)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 22px;font-size:.76rem;color:var(--fog-dim)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend .sw{width:11px;height:11px;border-radius:3px;border:1px solid var(--line)}
+.legend .sw.good{border-color:var(--stbd);background:rgba(60,194,140,.22)}
+.legend .sw.mid{border-color:var(--brass);background:rgba(216,165,68,.22)}
+.legend .sw.bad{border-color:var(--port);background:rgba(232,85,94,.22)}
+.part-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;gap:10px}
+.part-head h3{margin:0;font-size:.95rem;color:var(--white-light);font-weight:620}
+.part-head span{font-size:.78rem;color:var(--fog-dim);font-family:var(--mono)}
+.stand-zeile{font-size:.8rem;color:var(--fog-dim);margin:-14px 0 22px;font-family:var(--mono);line-height:1.6}
+.stand-zeile b{font-weight:600}
+.stand-zeile .g{color:var(--stbd)}.stand-zeile .r{color:var(--port)}
+.ghost.danger{margin-top:20px}
+.ghost.danger:hover{color:var(--port);border-color:var(--port)}
+.ghost.danger.scharf{color:var(--port);border-color:var(--port)}
+
+/* ---------- Übung Regel-Überschriften ---------- */
+.ueb-lede{margin:10px 0 18px}
+.ueb-liste{display:grid;gap:8px;margin-bottom:22px}
+.ueb-liste .teil-kopf{margin:18px 0 2px}
+.ueb-liste .teil-kopf:first-child{margin-top:0}
+.ueb-abschnitt{margin:8px 0 0;font-size:.8rem;color:var(--fog-dim);line-height:1.35}
+.ueb-zeile{display:grid;grid-template-columns:var(--tap) 2.6ch 1fr;column-gap:10px;row-gap:4px;align-items:center}
+.ueb-zeile .i-btn{margin:0}
+.i-btn:disabled{opacity:.28;cursor:not-allowed}
+.i-btn:disabled:hover{border-color:var(--line)}
+.ueb-nr{font-family:var(--mono);color:var(--white-light);font-weight:600;text-align:right;font-size:1.05rem}
+.ueb-zeile .feld{min-width:0}
+.ueb-zeile.ungezaehlt .feld{opacity:.45}
+.ueb-rueck{grid-column:3;margin:0;font-size:.86rem;line-height:1.4;color:var(--fog-dim)}
+.ueb-rueck.ok{color:var(--stbd)}
+.ueb-rueck.no{color:#F08A91}
+.ueb-rueck b{color:var(--white-light);font-weight:620}
+.ueb-rueck .textlink{margin:0 0 0 8px;padding:0;font-size:.82rem;color:var(--brass)}
+.ueb-ergebnis{margin-top:6px;padding-top:18px;border-top:1px solid var(--line-soft)}
+.rt.l2.einzug{padding-left:calc(1.7em + 2.6em + 8px)}
+
+/* ==========================================================================
+   Ergänzungen MeteoFragen
+   ========================================================================== */
+
+/* ---------- Startseite ---------- */
+.choices.row3{grid-template-columns:repeat(3,1fr);gap:6px}
+.choices.row3 .choice{align-items:center;text-align:center;padding:13px 4px}
+.choices.row3 .choice-title{font-family:var(--mono);font-size:1.2rem;font-weight:600;line-height:1.1}
+.choices.row3 .choice-sub{font-size:.72rem}
+.choices.row5 .choice-title.bruch{font-size:1.1rem}
+.start-block[hidden]{display:none}
+
+/* ---------- Frage ---------- */
+.q-name.lang{font-size:clamp(1.08rem,4.4vw,1.3rem);line-height:1.4}
+.q-name p{margin:0}
+.q-name p + p,.q-name p + ul,.q-name ul + p{margin-top:10px}
+.q-name ul{margin:8px 0 0;padding-left:22px;font-size:.92em;display:grid;gap:3px}
+.q-name ul li::marker{color:var(--brass)}
+.q-name b{color:var(--white-light);font-weight:700}
+.q-titel{display:block;font-family:var(--mono);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin-bottom:6px;font-weight:600}
+
+.teilfragen{margin:18px 0 0;display:grid;gap:12px}
+.teilfrage{display:grid;grid-template-columns:3.2ch 1fr;gap:10px;align-items:baseline;padding:12px 14px;background:var(--sea-850);border:1px solid var(--line-soft);border-radius:var(--r)}
+.teilfrage .tf-nr{font-family:var(--mono);color:var(--brass);font-size:.88rem;font-weight:600}
+.teilfrage .tf-text{color:var(--white-light);font-size:.97rem;line-height:1.45}
+.teilfrage .tf-pkt{display:inline-block;margin-left:6px;font-family:var(--mono);font-size:.72rem;color:var(--fog-dim)}
+.teilfrage .tf-antwort{grid-column:1/-1;margin-top:4px}
+
+.bilder{display:grid;gap:10px;margin-top:18px}
+.bild{margin:0;display:block;width:100%;padding:0;border:1px solid var(--line-soft);border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in;position:relative}
+.bild img{display:block;width:100%;height:auto}
+.bild.klein img{max-width:420px;margin:0 auto}
+.bild .lupe{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:rgba(10,18,28,.78);display:grid;place-items:center;color:var(--white-light)}
+.bild .lupe svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.bild-text{margin:6px 2px 0;font-size:.76rem;color:var(--fog-dim)}
+
+.notiz-label{display:block;margin:22px 0 6px;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fog-dim);font-weight:640}
+.notiz-label small{text-transform:none;letter-spacing:0;font-size:.76rem;margin-left:6px;font-weight:500;color:#5B6E82}
+
+.aktionen{margin-top:18px}
+.aktionen .btn-row{margin-top:0}
+
+.bewerten{margin-top:22px}
+.bewerten .eyebrow{margin-bottom:8px}
+.bew-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bew{
+  min-height:58px;padding:8px 6px;border-radius:var(--r);cursor:pointer;font:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:var(--sea-850);border:1px solid var(--line-soft);color:var(--fog);transition:border-color .15s,background .15s;
+}
+.bew b{font-weight:660;font-size:.95rem}
+.bew small{font-family:var(--mono);font-size:.68rem;color:var(--fog-dim)}
+.bew .dot{width:10px;height:10px;border-radius:50%;margin-bottom:3px}
+.bew.ok .dot{background:var(--stbd);box-shadow:0 0 0 3px rgba(60,194,140,.16)}
+.bew.mid .dot{background:var(--brass);box-shadow:0 0 0 3px rgba(216,165,68,.16)}
+.bew.no .dot{background:var(--port);box-shadow:0 0 0 3px rgba(232,85,94,.16)}
+.bew.ok:hover{border-color:var(--stbd);background:var(--stbd-dim)}
+.bew.mid:hover{border-color:var(--brass);background:var(--brass-dim)}
+.bew.no:hover{border-color:var(--port);background:var(--port-dim)}
+
+.loesung.md p{margin:0}
+.loesung.md p + p,.loesung.md ul + p,.loesung.md ol + p,.loesung.md p + ul,.loesung.md p + ol,.loesung.md ul + ul{margin-top:10px}
+.loesung.md ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.loesung.md ol li{font-size:.95rem;color:var(--fog);line-height:1.5}
+.loesung.md ol li::marker{color:var(--brass);font-family:var(--mono);font-size:.85rem}
+.loesung.md b{color:var(--white-light);font-weight:650}
+.md-h{margin:14px 0 6px;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:640}
+.md-h:first-child{margin-top:0}
+.loesung.skizze{border-left-color:var(--brass)}
+
+.korr{
+  display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:3px 10px;border-radius:999px;
+  border:1px solid rgba(216,165,68,.55);background:var(--brass-dim);color:var(--brass);font-size:.75rem;font-weight:600;
+}
+.korr-notiz{margin:8px 0 0;font-size:.82rem;color:var(--fog-dim);line-height:1.45}
+.ohne-wertung{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--fog-dim);border:1px dashed var(--line);padding:3px 8px;border-radius:6px}
+
+/* ---------- Ergebnis ---------- */
+.miss.teil{border-left-color:var(--brass)}
+.miss.teil small{color:var(--brass)}
+.miss.ok{border-left-color:var(--stbd)}
+
+/* ---------- Fortschritt ---------- */
+.thema-stat{margin-bottom:26px}
+.balken{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line-soft);margin:0 0 10px}
+.balken i{display:block;height:100%}
+.balken .g{background:var(--stbd)}
+.balken .m{background:var(--brass)}
+.balken .b{background:var(--port)}
+.balken-text{font-size:.76rem;color:var(--fog-dim);font-family:var(--mono);margin:-4px 0 10px}
+.tile.zeichnen{border-style:dashed}
+.lgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+.datei-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ---------- Panels ---------- */
+.sheet-body .q-name{font-size:1.05rem}
+.sheet.breit{max-width:900px}
+.zoom-body{padding:10px;background:#fff;overflow:auto}
+.zoom-body img{display:block;width:100%;height:auto;cursor:zoom-in}
+.zoom-body.gross img{width:240%;max-width:none;cursor:zoom-out}
+
+.leg{display:grid;gap:10px}
+.leg-reihe{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;font-size:.9rem;color:var(--fog)}
+.leg-reihe svg{width:64px;height:40px;background:var(--sea-900);border:1px solid var(--line-soft);border-radius:8px}
+.leg-reihe b{color:var(--white-light);font-weight:620}
+.leg-gross{display:block;width:100%;max-width:340px;margin:0 auto 6px;background:var(--sea-900);border:1px solid var(--line-soft);border-radius:12px}
+
+@media (max-width:359px){
+  .choices.row3{grid-template-columns:repeat(3,1fr)}
+  .bew-row{grid-template-columns:1fr}
+}
+.choices.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.choices.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.choices.row5{grid-template-columns:repeat(5,minmax(0,1fr))}
+#panel-titel:focus,#q-text:focus{outline:none}
+.bew{justify-content:flex-start;padding-top:12px;min-height:66px}
+.bew b{font-size:.9rem;line-height:1.2;text-align:center}
+@media (max-width:359px){.choices.grid2{grid-template-columns:1fr}}
+.choice-title{hyphens:auto;-webkit-hyphens:auto}
+.btn-row .ghost[hidden] + .ghost{grid-column:1/-1}
+
+</style>
+</head>
+<body>
+<a class="skiplink" href="#inhalt">Zum Inhalt</a>
+
+<header class="top">
+  <div class="top-row">
+    <button class="icon-btn" id="zurueck" type="button" aria-label="Zurück" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="brand">
+      <span class="brand-name">MeteoFragen</span>
+      <span class="crumb" id="crumb">Wetterkunde · SSS</span>
+    </div>
+    <button class="icon-btn" id="btn-fortschritt" type="button" aria-label="Fortschritt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-liste" type="button" aria-label="Alle Fragen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-info" type="button" aria-label="So funktioniert MeteoFragen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>
+    </button>
+  </div>
+  <div class="horizon" aria-hidden="true"><i class="port"></i><i class="mast"></i><i class="stbd"></i></div>
+</header>
+
+<main id="inhalt" tabindex="-1">
+
+  <!-- ===================== Start ===================== -->
+  <section class="screen" id="s-start" aria-labelledby="start-titel">
+    <p class="eyebrow">Sportseeschifferschein · Wetterkunde</p>
+    <h1 class="h-display" id="start-titel">Prüfungsfragen üben</h1>
+    <p class="lede">76 Prüfungsfragen aus acht Themen. Antwort überlegen, Musterlösung ansehen, selbst bewerten.</p>
+    <p class="stand-zeile" id="stand-zeile"></p>
+
+    <p class="eyebrow" id="lbl-art">Übungsart</p>
+    <div class="choices" role="radiogroup" aria-labelledby="lbl-art" id="wahl-art">
+      <button type="button" class="choice" role="radio" data-wert="thema"><span class="choice-title">Ein Thema</span><span class="choice-sub">Die Fragen eines Skripts, z. B. Fronten und Trog</span></button>
+      <button type="button" class="choice" role="radio" data-wert="anteil"><span class="choice-title">Querschnitt</span><span class="choice-sub">Ein Anteil aller Fragen, anteilig aus allen Themen</span></button>
+      <button type="button" class="choice" role="radio" data-wert="schwach"><span class="choice-title">Schwächen üben</span><span class="choice-sub" id="schwach-sub">Fragen mit der höchsten Fehlerquote zuerst</span></button>
+    </div>
+
+    <div class="start-block" id="block-thema">
+      <p class="eyebrow" id="lbl-thema">Thema</p>
+      <div class="choices grid2" role="radiogroup" aria-labelledby="lbl-thema" id="wahl-thema"></div>
+      <div id="block-thema-anzahl">
+        <p class="eyebrow" id="lbl-thema-anzahl">Anzahl</p>
+        <div class="choices row3" role="radiogroup" aria-labelledby="lbl-thema-anzahl" id="wahl-thema-anzahl"></div>
+      </div>
+    </div>
+
+    <div class="start-block" id="block-anteil">
+      <p class="eyebrow" id="lbl-anteil">Anteil aller Fragen</p>
+      <div class="choices row5" role="radiogroup" aria-labelledby="lbl-anteil" id="wahl-anteil"></div>
+    </div>
+
+    <div class="start-block" id="block-schwach">
+      <p class="eyebrow" id="lbl-schwach-anzahl">Anzahl</p>
+      <div class="choices row3" role="radiogroup" aria-labelledby="lbl-schwach-anzahl" id="wahl-schwach-anzahl"></div>
+    </div>
+
+    <button class="cta" id="btn-start" type="button">Runde starten</button>
+    <button class="ghost" id="btn-liste2" type="button">Alle Fragen ansehen</button>
+    <button class="textlink" id="btn-info2" type="button">So funktioniert MeteoFragen</button>
+  </section>
+
+  <!-- ===================== Frage ===================== -->
+  <section class="screen" id="s-frage" hidden aria-labelledby="q-text">
+    <div class="meter" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin="0" id="meter"><i id="meter-i"></i></div>
+    <p class="plate-label" id="q-label"></p>
+    <h2 class="q-name" id="q-text" tabindex="-1"></h2>
+    <div class="bilder" id="q-bilder"></div>
+    <div class="teilfragen" id="q-teile"></div>
+    <p class="auftrag" id="q-auftrag" hidden></p>
+
+    <label class="notiz-label" for="notiz">Ihre Antwort <small>Notiz, wird nicht gespeichert</small></label>
+    <textarea class="feld kurz" id="notiz" placeholder="Stichworte notieren, dann die Musterlösung ansehen."></textarea>
+
+    <div class="aktionen" id="q-aktionen">
+      <button class="cta" id="btn-loesung" type="button">Musterlösung</button>
+      <div class="btn-row">
+        <button class="ghost brass" id="btn-legende" type="button" hidden>Legende Stationssymbole</button>
+        <button class="ghost" id="btn-skip" type="button">Überspringen</button>
+      </div>
+      <p class="kbd-hint" id="kbd-hint" hidden>Leertaste: Lösung · 1 / 2 / 3: bewerten</p>
+    </div>
+
+    <div id="q-auswertung" hidden>
+      <p class="eyebrow sub-eyebrow" id="loes-titel">Musterlösung</p>
+      <div id="q-loesung"></div>
+
+      <div class="bewerten" id="q-bewerten" hidden>
+        <p class="eyebrow">Wie gut wussten Sie es?</p>
+        <div class="bew-row">
+          <button type="button" class="bew ok" data-wert="1"><span class="dot"></span><b>Gewusst</b><small>1</small></button>
+          <button type="button" class="bew mid" data-wert="0.5"><span class="dot"></span><b>Teilweise</b><small>2</small></button>
+          <button type="button" class="bew no" data-wert="0"><span class="dot"></span><b>Nicht gewusst</b><small>3</small></button>
+        </div>
+      </div>
+      <button class="cta" id="btn-weiter" type="button" hidden>Weiter</button>
+      <button class="ghost brass" id="btn-legende2" type="button" hidden>Legende Stationssymbole</button>
+    </div>
+  </section>
+
+  <!-- ===================== Ergebnis ===================== -->
+  <section class="screen" id="s-ergebnis" hidden aria-labelledby="erg-titel">
+    <p class="eyebrow" id="erg-eyebrow">Ergebnis</p>
+    <h2 class="sr-only" id="erg-titel">Ergebnis der Runde</h2>
+    <p class="score mono" id="erg-score"></p>
+    <div class="tally"><span class="tally-num" id="erg-tally"></span><span class="tally-pct" id="erg-tally-text"></span></div>
+    <div class="facts" id="erg-facts"></div>
+    <p class="eyebrow" id="erg-liste-titel">Noch einmal ansehen</p>
+    <div class="misslist" id="erg-liste"></div>
+    <button class="cta" id="btn-fehler" type="button">Fehler nochmals üben</button>
+    <button class="ghost" id="btn-neu" type="button">Neue Runde, gleiche Auswahl</button>
+    <button class="ghost" id="btn-home" type="button">Zur Startseite</button>
+  </section>
+
+  <!-- ===================== Fortschritt ===================== -->
+  <section class="screen" id="s-fortschritt" hidden aria-labelledby="fs-titel">
+    <p class="eyebrow">Lernstand</p>
+    <h2 class="h-display" id="fs-titel">Fortschritt</h2>
+    <p class="lede" id="fs-lede"></p>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw good"></i>sicher</span>
+      <span><i class="sw mid"></i>teilweise</span>
+      <span><i class="sw bad"></i>unsicher</span>
+      <span><i class="sw"></i>neu</span>
+      <span>✎ Zeichenaufgabe</span>
+    </div>
+    <div id="fs-themen"></div>
+    <div class="datei-row">
+      <button class="ghost" id="btn-export" type="button">Lernstand speichern</button>
+      <button class="ghost" id="btn-import" type="button">Lernstand laden</button>
+    </div>
+    <input type="file" id="datei-import" accept="application/json,.json" hidden>
+    <button class="ghost danger" id="btn-reset" type="button">Lernstand zurücksetzen</button>
+  </section>
+
+  <!-- ===================== Liste ===================== -->
+  <section class="screen" id="s-liste" hidden aria-labelledby="li-titel">
+    <p class="eyebrow">Nachschlagen</p>
+    <h2 class="h-display" id="li-titel">Alle Fragen</h2>
+    <label class="sr-only" for="suche">Fragen und Antworten durchsuchen</label>
+    <input id="suche" type="search" placeholder="Suchen, z. B. Trog, Nebel, Mistral" autocomplete="off">
+    <p class="such-zahl" id="such-zahl" aria-live="polite"></p>
+    <div id="li-inhalt"></div>
+  </section>
+</main>
+
+<!-- ===================== Panels ===================== -->
+<div class="sheet-wrap" id="panel" hidden>
+  <div class="sheet-scrim" data-schliessen></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="panel-titel" id="panel-sheet">
+    <button class="sheet-grab" type="button" aria-label="Schliessen" data-schliessen></button>
+    <div class="sheet-head">
+      <div>
+        <p class="plate-label" id="panel-label"></p>
+        <h2 class="h-section" id="panel-titel" tabindex="-1"></h2>
+      </div>
+      <button class="icon-btn" type="button" aria-label="Schliessen" data-schliessen>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="panel-body"></div>
+    <div class="sheet-actions" id="panel-actions" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script id="meteo-daten" type="application/json">{"quelle":"SSS Wetterkunde, Prüfungsfragen 9.1 und 9.3 bis 9.9 (Skript SegelnAG, Stand 2026), mit Korrekturen","themen":[{"id":"9.1","name":"Luftdruck"},{"id":"9.3","name":"Wind"},{"id":"9.4","name":"Messgeräte"},{"id":"9.5","name":"Wolken, Nebel, Gewitter"},{"id":"9.6","name":"Druckgebilde, Fronten, Trog"},{"id":"9.7","name":"Windsysteme, Seegang"},{"id":"9.8","name":"Seewetterberichte"},{"id":"9.9","name":"Aufgaben mit Wetterkarten"}],"fragen":[{"id":"9.1-1","thema":"9.1","nr":1,"frage":"Ermitteln Sie das Druckgefälle im Warmsektor, wenn der Abstand zwischen den Isobaren 1.000 hPa und 1.005 hPa 120 sm beträgt, sowie nordwestlich des Tiefdruckkerns, wenn der Abstand 50 sm beträgt?","antwort":"Der Gradient wird in hPa pro 60 sm angegeben.\n\n- Warmsektor: 5 hPa × 60 sm / 120 sm = **2,5 hPa pro 60 sm**\n- Nordwestlich des Tiefdruckkerns: 5 hPa × 60 sm / 50 sm = **6 hPa pro 60 sm**","korrigiert":true,"art":"normal"},{"id":"9.1-2","thema":"9.1","nr":2,"frage":"Die Isobare 990 hPa hat von der Isobare 995 hPa einen senkrechten Abstand von 100 sm. Wie gross ist der Gradient?","antwort":"995 hPa − 990 hPa = 5 hPa\n\n5 hPa × 60 sm / 100 sm = **3 hPa pro 60 sm**","korrigiert":true,"art":"normal"},{"id":"9.1-3","thema":"9.1","nr":3,"frage":"Der Luftdruck fällt in unseren Breiten (ca. 45° bis 55° N) bei sonnigem Wetter relativ stark (0,5 bis 1 hPa). Abends hört der Luftdruckfall auf, am Tage vorhandene Wolken lösen sich weitgehend auf. Welche Schlussfolgerung ist für den weiteren Wetterablauf zu ziehen?","antwort":"Es handelt sich bei dem Luftdruckabfall nur um die **tägliche Luftdruckwelle**, voraussichtlich dauert das schöne Wetter noch an. Solange der Tagesgang des Luftdrucks nicht gestört ist, bleibt das Wetter unverändert gut.","korrigiert":true,"korrekturNotiz":"Fragetext: Breitenangabe auf «ca. 45° bis 55° N» korrigiert.","art":"normal"},{"id":"9.1-4","thema":"9.1","nr":4,"frage":"Der Luftdruck fällt stark (über 1 hPa pro Stunde), der Druckfall vermindert sich auch abends nicht wesentlich, gleichzeitig nehmen Wind und Wolken zu. Welche Schlussfolgerung ist für den weiteren Wetterablauf zu ziehen?","antwort":"Ist dem normalen Tagesgang des Luftdrucks ein zusätzlicher Druckabfall überlagert, deutet dies auf eine **Wetterverschlechterung** hin. Da das Barometer stark fällt und gleichzeitig Wind und Bewölkung zunehmen, nähert sich wahrscheinlich ein **kräftiges Tiefdruckgebiet**. **Sturm** ist möglich.","art":"normal","korrigiert":false},{"id":"9.1-5","thema":"9.1","nr":5,"frage":"Erläutern Sie die Entstehung des Luftdrucks.","antwort":"Der Luftdruck entsteht durch das **Gewicht der über einer Fläche liegenden Luftsäule**. Die Luftmoleküle unterliegen der Schwerkraft, die unteren Schichten werden von den darüberliegenden zusammengedrückt, dadurch entsteht ein Druck auf die Erdoberfläche.\n\nDie Höhe des Luftdrucks hängt vor allem ab von:\n- der **Höhe** über dem Meeresspiegel (mit der Höhe nimmt der Druck ab)\n- der **Temperatur** der Luft\n- der **Dichte** der Luft","korrigiert":true,"art":"normal"},{"id":"9.3-1","thema":"9.3","nr":1,"frage":"Der Wind wird ursächlich von der Druckgradientkraft erzeugt. Welche drei zusätzlichen Kräfte (Scheinkräfte) beeinflussen die Windgeschwindigkeit? (Zu beschreiben auf der Nordhalbkugel). Berücksichtigen Sie dabei den Isobarenverlauf (zyklonal bzw. antizyklonal gekrümmt, parallel verlaufend) und die Nähe von Hoch- bzw. Tiefdruckgebieten.","antwort":"- Die **Corioliskraft** lenkt den Wind auf der Nordhalbkugel nach rechts ab. Bei gleichem Isobarenabstand ist die Windgeschwindigkeit in niedrigen Breiten grösser als in hohen Breiten, da die Corioliskraft mit zunehmender Breite stärker wird.\n- Die **Reibungskraft** bremst den Wind über See auf etwa 2/3 des geostrophischen Windes ab und lenkt ihn um etwa 22° zum tiefen Druck hin ab. Dadurch schneidet der Wind die Isobaren in Bodennähe unter einem Winkel.\n- Die **Fliehkraft** wirkt bei gekrümmten Isobaren. Bei antizyklonal gekrümmten Isobaren, also im Bereich von Hochdruckgebieten, verstärkt sie die Windgeschwindigkeit. Bei zyklonal gekrümmten Isobaren, also im Bereich von Tiefdruckgebieten, schwächt sie den Wind dagegen ab.\n\nDeshalb ist bei gleichem Isobarenabstand die Windgeschwindigkeit in Hochdruckgebieten meist grösser als in Tiefdruckgebieten.\n\nHinweis: Die Reibung ist keine Scheinkraft, sondern eine echte Kraft; Scheinkräfte sind Coriolis- und Fliehkraft.","korrigiert":true,"art":"normal"},{"id":"9.3-2","thema":"9.3","nr":2,"frage":"Welche Rolle spielt die Corioliskraft bei der Entstehung des Windes?","antwort":"Die Corioliskraft entsteht durch die **Erdrotation**. Auf der Nordhalbkugel werden Luftströmungen **nach rechts**, auf der Südhalbkugel nach links abgelenkt. Ihre Wirkung **nimmt mit zunehmender Breite zu** und ist am Äquator nahezu null.","art":"normal","korrigiert":false},{"id":"9.3-3","thema":"9.3","nr":3,"frage":"Wie erhält man aus dem Messergebnis, z. B. 300° bei 10 kn, den wahren Wind (Beschreibung mit Skizze erforderlich!), wenn bei der Messung die Segelyacht rwK = 270° mit 6 kn steuert?","antwort":"Durch den Fahrtwind wird an Bord zunächst nur der **scheinbare Wind** angezeigt. Mit Hilfe des **Winddreiecks** kann der wahre Wind vektoriell bestimmt werden:\n\n1. Zuerst den Weg des Schiffes als Vektor einzeichnen: 270° mit 6 kn.\n2. Am Endpunkt des Schiffskurs-Vektors den scheinbaren Wind als zweiten Vektor antragen: 300° mit 10 kn.\n3. Der Vektor vom Anfangspunkt des Schiffskurs-Vektors bis zum Endpunkt des scheinbaren Windes ergibt den **wahren Wind**.\n\nErgebnis: Der wahre Wind weht **aus etwa 332° mit ca. 5,7 kn**.","korrigiert":true,"antwortBilder":[{"src":"bilder/9-3-3-winddreieck.svg","alt":"Winddreieck: Fahrt 270° 6 kn, scheinbarer Wind 300° 10 kn, wahrer Wind aus 332° mit 5,7 kn"}],"korrekturNotiz":"Im Skript steht «aus etwa 337° mit ca. 5,5 kn». Nachgerechnet: 332°, 5,7 kn. Die Skizze ist neu gezeichnet.","art":"normal"},{"id":"9.4-1","thema":"9.4","nr":1,"frage":"Welche Faktoren sind hauptsächlich für das Wettergeschehen, also für Wind und Niederschläge, ausschlaggebend?","antwort":"Hauptsächlich ausschlaggebend sind:\n- **Luftdruckänderungen**\n- **Temperatur**\n- **Luftfeuchte**","art":"normal","korrigiert":false},{"id":"9.4-2","thema":"9.4","nr":2,"frage":"Womit muss bei rasch fallendem Luftdruck gerechnet werden?","antwort":"Mit **Starkwind oder Sturm**.","art":"normal","korrigiert":false},{"id":"9.4-3","thema":"9.4","nr":3,"frage":"Bewerten Sie den Gebrauch von Windfahne und Anemometer an Bord einer seegehenden Yacht.","antwort":"Die Windmessung an Bord wird durch die Fahrt des Schiffes beeinflusst. Windfahne und Anemometer messen daher den **scheinbaren Wind**. Der wahre Wind kann nur durch **Berechnung**, z. B. mit einem Vektordreieck oder elektronischen Instrumenten, ermittelt werden.","art":"normal","korrigiert":false},{"id":"9.4-4","thema":"9.4","nr":4,"frage":"Worauf hat man an Bord beim Messen der Lufttemperatur zu achten?","antwort":"Die Temperatur sollte an einer Stelle gemessen werden, die\n- **spritzwasserfrei** ist,\n- **nicht durch Schiffskörper oder Segel** beeinflusst wird,\n- sich möglichst auf der **Luvseite** befindet,\n- im **Schatten** liegt.\n\nZusätzlich sollte der **Messfühler** (Thermometerkugel bzw. Sensor) sauber und salzfrei gehalten und nicht mit der Hand berührt werden.","korrigiert":true,"art":"normal"},{"id":"9.5-1","thema":"9.5","nr":1,"frage":"Erläutern Sie die Begriffe:\n- absolute Feuchte\n- relative Feuchte und\n- Taupunkt","antwort":"Die **absolute Feuchte** ist die tatsächlich in der Luft enthaltene Wasserdampfmenge in Gramm pro m³ Luft.\n\nDie **relative Feuchte** gibt an, wie viel Prozent der maximal möglichen Wasserdampfmenge bei der aktuellen Temperatur tatsächlich in der Luft enthalten sind.\n\nDer **Taupunkt** ist die Temperatur, auf die Luft abgekühlt werden muss, damit die relative Luftfeuchte 100 % erreicht. Dann beginnt Kondensation in Form von Tau, Nebel oder Wolken.","art":"normal","korrigiert":false},{"id":"9.5-2","thema":"9.5","nr":2,"frage":"Wie kann eine Luftmasse zur Sättigung gebracht werden? Nennen Sie Beispiele aus Nord- und Ostsee.","antwort":"Eine Luftmasse wird gesättigt, wenn die relative Luftfeuchte 100 % erreicht. Dies kann auf zwei Arten geschehen:\n\n## 1. Abkühlung der Luft\nBei sinkender Temperatur kann Luft weniger Wasserdampf aufnehmen. Die Sättigungsfeuchte sinkt, bis sie der absoluten Feuchte entspricht. Die Luft ist gesättigt und Kondensation beginnt.\nBeispiel: **Abkühlungsnebel im Frühjahr** über Nord- und Ostsee.\n\n## 2. Zufuhr von Wasserdampf\nDurch Verdunstung steigt die absolute Feuchte der Luft an, bis die Sättigungsmenge erreicht wird. Die relative Feuchte beträgt dann 100 %.\nBeispiel: **Verdunstungsnebel im Herbst** über Nord- und Ostsee.","art":"normal","korrigiert":false},{"id":"9.5-3","thema":"9.5","nr":3,"frage":"Was bedeutet adiabatische Schichtung?","antwort":"**Adiabatisch** heisst: ohne Wärmeaustausch mit der Umgebung. Steigt Luft auf, dehnt sie sich aus und kühlt ab; sinkt sie ab, wird sie komprimiert und erwärmt sich. Bei einer adiabatischen Schichtung nimmt die Temperatur mit der Höhe genau so ab wie in einem aufsteigenden Luftpaket:\n- **trockenadiabatisch** (ungesättigte, wolkenlose Luft): etwa **1 °C pro 100 m**\n- **feuchtadiabatisch** (gesättigte Luft, in Wolken): etwa **0,65 °C pro 100 m** (weniger, weil bei der Kondensation Wärme frei wird)","korrigiert":true,"art":"normal"},{"id":"9.5-4","thema":"9.5","nr":4,"frage":"Zeichnen Sie die Symbole für die folgende Stationsmeldung:\n\n**SW 5, 20 kn, Sprühregen, 8 °C, 1002 hPa**","antwort":"Stationskreis mit Windpfeil aus SW und 2 langen Fiedern (20 kn), links oben die Temperatur **8**, rechts oben der Luftdruck **1002**, links das Komma für **Sprühregen**.","korrigiert":true,"art":"skizze","legende":true,"loesungBilder":[{"src":"bilder/9-5-4-loesung.png","alt":"Stationssymbol: 8 links oben, 1002 rechts oben, Komma links, Windpfeil aus SW mit 2 Fiedern"}],"korrekturNotiz":"Fragetext: Im Skript steht «SW 4, 20 kn». 20 kn sind Bft 5, daher «SW 5»."},{"id":"9.5-5","thema":"9.5","nr":5,"frage":"Geben Sie die Bedeutung dieser Wettermeldung an.","antwort":"Wind **SE, 25 kn**, **diesig**, Lufttemperatur **5 °C**, Luftdruck **1008 hPa**.","legende":true,"frageBilder":[{"src":"bilder/9-5-5-meldung.png","alt":"Stationsmeldung: 5 links oben, 1008 rechts oben, Gleichheitszeichen links, Windpfeil aus SE mit zweieinhalb Fiedern"}],"art":"normal","korrigiert":false},{"id":"9.5-6","thema":"9.5","nr":6,"frage":"Was bedeutet die Angabe im Wetterbericht: „Nordwest um 6“?","antwort":"- Windrichtung zwischen **WNW und NNW** (Bereich von 45°, also NW ± 22,5°)\n- mittlere Windstärke **etwa 6 Bft** (5 bis 7)\n- Bei Wind aus dem NW-Sektor (meist labile Kaltluft) ist mit Böen etwa **2 Bft über dem Mittelwind** zu rechnen, also **Böen um 8 Bft möglich**.","korrigiert":true,"art":"normal"},{"id":"9.5-7","thema":"9.5","nr":7,"frage":"Sie befahren im Frühjahr die Deutsche Bucht und beobachten aufkommende warme und feuchte Luftmassen aus Südwest. Kann diese Situation zur Nebelbildung führen (die Antwort ist zu begründen!)?","antwort":"**Ja.** Im Frühjahr ist das Wasser der Deutschen Bucht noch kalt. Strömt warme und feuchte Luft darüber, kann sie unter den Taupunkt abgekühlt werden. Dadurch entsteht **Kaltwassernebel** beziehungsweise Seenebel.","art":"normal","korrigiert":false},{"id":"9.5-8","thema":"9.5","nr":8,"frage":"Welche Ursachen für die Nebelbildung können unterschieden werden?","antwort":"Nebel entsteht, wenn Luft bis zum Taupunkt gesättigt wird. Ursachen sind:\n- **Abkühlung** der Luft bis zum Taupunkt (z. B. warme Luft über kaltem Wasser, nächtliche Ausstrahlung)\n- **Zufuhr von Feuchtigkeit** durch Verdunstung (z. B. kalte Luft über warmem Wasser)\n- **Mischung** zweier feuchter Luftmassen unterschiedlicher Temperatur","korrigiert":true,"korrekturNotiz":"Im Skript sind die Antworten zu Frage 8 und 9 vertauscht.","art":"normal"},{"id":"9.5-9","thema":"9.5","nr":9,"frage":"Welche 3 Arten von Nebel können unterschieden werden?","antwort":"- **Kaltwassernebel (Advektions- bzw. Seenebel):** warme, feuchte Luft strömt über kaltes Wasser und kühlt bis zum Taupunkt ab (z. B. Frühjahr in Nord- und Ostsee).\n- **Warmwassernebel (Verdunstungsnebel, «Seerauch»):** kalte Luft strömt über wärmeres Wasser, starke Verdunstung (z. B. Herbst).\n- **Strahlungsnebel:** nächtliche Ausstrahlung bei klarem Himmel und wenig Wind kühlt die Luft über Land ab; kann von dort auf Küstengewässer und Flussmündungen ziehen.","korrigiert":true,"korrekturNotiz":"Im Skript sind die Antworten zu Frage 8 und 9 vertauscht.","art":"normal"},{"id":"9.5-10","thema":"9.5","nr":10,"frage":"Nennen Sie die Anzeichen für ein aufziehendes Gewitter.","antwort":"Man erkennt das Gewitter an:\n- **turmartigen, mächtigen Haufenwolken**\n- ein noch vorhandener **Wind** aus bestimmter Richtung **schläft zunächst ein, frischt dann wieder auf** und kommt aus einer anderen, unvorhersehbaren Richtung\n- aus einem auf Mittelwelle geschalteten Rundfunkgerät ertönen lange vor Gewitterausbruch starke **Störgeräusche**","art":"normal","korrigiert":false},{"id":"9.5-11","thema":"9.5","nr":11,"frage":"Beschreiben Sie die Gefahren, die ein aufziehendes Gewitter mit sich bringen kann.","antwort":"Die Gefahren eines Gewitters liegen in:\n- **starken Böen**, die Sturm- bis Orkanstärke erreichen können\n- **unvorhersehbaren Änderungen der Windrichtung**\n- **starken Regenfällen**, die zur völligen Sichtminderung führen\n- **Hagel**niederschlägen\n- **Blitzschlag**","art":"normal","korrigiert":false},{"id":"9.5-12","thema":"9.5","nr":12,"frage":"Bei welcher Wolkenart treten Gewitter auf und wann bzw. wo ist diese Wolkenart zu erwarten?","antwort":"**Cumulonimbus**wolke(n); diese Wolkenart ist **beim bzw. nach dem Durchgang einer ausgeprägten Kaltfront** sowie **über Inseln und stark aufgeheizten Landflächen** zu erwarten. Die Atmosphäre muss dabei hochreichend **labil** bzw. feuchtlabil geschichtet sein.","art":"normal","korrigiert":false},{"id":"9.5-13","thema":"9.5","nr":13,"frage":"Nennen Sie eine der möglichen Gewitterarten über See.","antwort":"**Luftmassengewitter** (Wärmegewitter) oder **Frontgewitter** (an Kaltfronten).","art":"normal","korrigiert":false},{"id":"9.5-14","thema":"9.5","nr":14,"frage":"Welche Gefahren drohen einem Segelfahrzeug bei Gewitter?","antwort":"- **Böen bis Orkanstärke** aus häufig wechselnden Richtungen\n- **starke Regenfälle** mit erheblicher Sichtminderung\n- **Hagelschlag und Blitzschlag**\n- **hoher Seegang und Kreuzsee**","art":"normal","korrigiert":false},{"id":"9.5-15","thema":"9.5","nr":15,"frage":"Woran können Sie die Annäherung eines Gewitters auf See erkennen?","antwort":"## Antwort 1\nMarkante Anzeichen für das Herannahen eines Gewitters sind:\n- mächtige, turmartige **Haufenwolken (Cumulonimben)**\n- der bisher vorhandene **Wind flaut ab** und frischt anschliessend aus anderen Richtungen wieder auf\n- einsetzende **Abkühlung** der Luft\n- auffällige **Störgeräusche** im Mittelwellenbereich des Rundfunkgerätes\n\n## Antwort 2\nAus kleinen Cumuluswolken entwickelt sich schnell eine aufgetürmte Quellwolke, in der die Vertikalbewegungen Geschwindigkeiten von bis zu 100 km/h erreichen können. Mit zunehmendem Wachstum entsteht eine mächtige **Cumulonimbuswolke**.\nBeim Eintreffen der Böenfront **steigt der Luftdruck oft kurz und sprunghaft an** («Gewitternase»), gleichzeitig **fällt die Temperatur** deutlich.","korrigiert":true,"art":"normal"},{"id":"9.6-1","thema":"9.6","nr":1,"frage":"Sie segeln in der Ostsee vor dem Wind. In welcher Seitenpeilung liegt der tiefere Druck?\n\nIn welcher Seitenpeilung befindet sich dann der hohe Druck?","antwort":"Wenn ein Schiff auf der Nordhalbkugel vor dem Wind segelt, liegt der **tiefere Druck** stets etwas vorlicher (ca. 22°), etwa 2 Strich vor querab, auf der **Backbordseite**. Seitenpeilung **ca. 292°**.\n\nDer **hohe Druck** befindet sich etwas achterlicher (ca. 22°) als querab auf der **Steuerbordseite**. Seitenpeilung **ca. 112°**.","antwortBilder":[{"src":"bilder/9-6-1-seitenpeilung.jpg","alt":"Skizze: Schiff vor dem Wind, Tief an Backbord ca. 22° vorlicher als querab, Hoch an Steuerbord ca. 22° achterlicher"}],"art":"normal","korrigiert":false},{"id":"9.6-2","thema":"9.6","nr":2,"frage":"Wie unterscheiden sich das Randtief und das Teiltief hinsichtlich ihrer Entstehung?","antwort":"**Randtiefs** entstehen an einer **Kaltfront** (passive Kaltfront); es bildet sich eine Welle aus. Die **Teiltief**entwicklung setzt am **Okklusionspunkt** ein.","art":"normal","korrigiert":false},{"id":"9.6-3","thema":"9.6","nr":3,"frage":"Wie unterscheiden sich das Randtief und das Teiltief hinsichtlich ihrer Zugbahn? Wie wirkt sich dabei die Vertiefung eines Randtiefs aus?","antwort":"Das **Randtief** zieht meist auf **zyklonaler Bahn** gegen den Uhrzeigersinn um das Haupttief herum. Je stärker sich das Randtief vertieft, umso grösser ist die Tendenz, **polwärts einzudrehen**.\n\nDas **Teiltief** dreht nicht ein wie das Randtief. Es entfernt sich auf **antizyklonaler Bahn** vom Haupttief.","art":"normal","korrigiert":false},{"id":"9.6-4","thema":"9.6","nr":4,"frage":"Welche Windrichtungen beobachten Sie, wenn ein Tief mit seinem Kern nördlich von Ihnen von West nach Ost vorbeizieht? Wie bezeichnet man in diesem Fall die Richtungsänderung des Windes?","antwort":"Der Wind kommt zunächst aus **SE**, dreht über **S, SW und W nach NW**. Diese Richtungsänderung im Uhrzeigersinn heisst **rechtdrehend**.\n\n(Skizze ist nicht verlangt.)","korrigiert":true,"antwortBilder":[{"src":"bilder/9-6-4-rechtdrehend.png","alt":"Skizze: Tief zieht nördlich vorbei, Wind dreht an Position A von 1 bis 4 rechts"}],"art":"normal"},{"id":"9.6-5","thema":"9.6","nr":5,"frage":"Welche typischen Verlagerungsgeschwindigkeiten besitzen Tiefdruckgebiete?","antwort":"Grossräumige Tiefdruckgebiete (Zyklonen) bleiben nicht stationär, sondern verlagern sich. Dabei unterscheidet man:\n- **schnelle Tiefs: 30–50 kn**\n- **mittelschnelle Tiefs: 15–30 kn**\n- **langsame Tiefs: unter 15 kn**","art":"normal","korrigiert":false},{"id":"9.6-6","thema":"9.6","nr":6,"frage":"Wie wehen Winde in einem Hochdruckgebiet?","antwort":"Im **Zentrum** des Hochs herrscht **Flaute**.\n\nAus dem Hoch (Antizyklone) weht der Wind auf der Nordhalbkugel **im Uhrzeigersinn** (antizyklonal) **heraus**.\n\nIm Hoch **sinkt die Luft ab**, gerät dabei unter höheren Druck, erwärmt sich, trocknet aus und die Wolken lösen sich auf.","antwortBilder":[{"src":"bilder/9-6-6-hoch.png","alt":"Skizze: Hoch mit Windpfeilen, die im Uhrzeigersinn aus dem Hoch herauswehen"}],"art":"normal","korrigiert":false},{"id":"9.6-7","thema":"9.6","nr":7,"frage":"Warum ist das Wetter bei Hochdrucklagen oft nicht so schön, wie allgemein erwartet wird (z. B. im April/Mai in der Nordsee)?","antwort":"Hochdruckgebiete besitzen eine **warme Seite** mit südlichen Winden und eine **kalte Seite** mit nördlichen Winden. Auf der kalten Seite wird über dem Wasser kalte und wolkenreiche Luft transportiert.\n\nZusätzlich kann sich in Hochdruckgebieten eine **Inversion** bilden. Dabei entsteht eine Übergangsschicht, an der sich ausgedehnte **Stratusbewölkung** entwickeln kann.","art":"normal","korrigiert":false},{"id":"9.6-8","thema":"9.6","nr":8,"frage":"Was versteht man unter dem Begriff Rückseitenwetter?","antwort":"Nach Durchzug der (Kalt-)Front **klart es rasch auf**, die **Sicht wird deutlich besser**. Einige Stunden später kann es erneut zu **Schauern und auch zu Gewittern** kommen, wenn nicht ein nachfolgender Hochdruckkeil das postfrontale Wetter stabilisiert.","art":"normal","korrigiert":false},{"id":"9.6-9","thema":"9.6","nr":9,"frage":"Welche Wettererscheinungen treten kurz vor und beim Passieren der Kaltfront auf?","antwort":"## Kurz vor der Kaltfront\n- Luftdruck fällt wieder\n- Windgeschwindigkeit nimmt zu\n- Wolkenwand aus tief hängenden Nimbostratuswolken (Cumulonimben möglich)\n- beginnender Niederschlag\n\n## Beim Passieren der Front\n- Luftdruck **steigt sprunghaft**\n- **Windsprung, rechtdrehend**\n- Zunahme der Windgeschwindigkeit, **Böen**\n- **schauerartiger Niederschlag**, schlechte Sicht\n- **Temperatur sinkt**\n- Sicht verbessert sich, Rückseitenwetter","art":"normal","korrigiert":false},{"id":"9.6-10","thema":"9.6","nr":10,"frage":"Welche Sicht- und Wetterverhältnisse erwartet man typischerweise vor, während und nach der Warmfront?","antwort":"1. **Vor der Warmfront:** Bewölkung verdichtet sich, länger andauernder Regen (Landregen), Sicht verschlechtert sich zunehmend.\n2. **Beim Durchgang:** Regen hört auf, Wind dreht nach rechts (meist von S auf SW), Temperatur steigt.\n3. **Nach der Warmfront (Warmsektor):** feuchtwarme Luft, diesig bis mässige Sicht, oft Sprühregen, Nebelgefahr über kaltem Wasser, Wolkenauflockerungen möglich.\n\n(Sichtbesserung mit Schauern und Böen gehört zur Rückseite der Kaltfront, nicht der Warmfront.)","korrigiert":true,"art":"normal"},{"id":"9.6-11","thema":"9.6","nr":11,"frage":"Beschreiben Sie Wolkenform und Niederschlag beim Durchzug der zur Zyklone gehörenden Warmfront, dem folgenden Warmsektor und der typischen Kaltfront.","antwort":"Beim Aufzug einer **Warmfront** erscheinen zuerst **Cirrus**wolken, dann **Cirrostratus**wolken, die sich zu **Altostratus**wolken verdichten, gefolgt von **Nimbostratus**wolken, aus denen **Dauerregen** fällt.\n\nNach dem Durchgang der Warmfront folgt der **Warmluftsektor** mit **Stratocumulus- und Altocumulus**wolken, verbunden mit **Sprühregen**.\n\nAn der **Kaltfront** bilden sich hochreichende **Cumulonimbus**wolken (teils auch Nimbostratus) mit kräftigen, **schauerartigen Niederschlägen**, oft mit Böen und Gewittern. Nach Durchgang der Kaltfront lockert die Bewölkung auf, daneben hochreichende Cumuluswolken mit Schauern (Rückseitenwetter).","korrigiert":true,"art":"normal"},{"id":"9.6-12","thema":"9.6","nr":12,"frage":"Geben Sie die ungefähre Entfernung an, auf der man am Wolkenbild die ersten Anzeichen für das Herannahen einer Warmfront ausmachen kann.","antwort":"Als erste Anzeichen einer ausgeprägten Warmfront erscheinen die **Cirren ca. 500–600 Kilometer** vor der Bodenfront.","art":"normal","korrigiert":false},{"id":"9.6-13","thema":"9.6","nr":13,"frage":"Zeichnen Sie einen senkrechten Schnitt durch eine Warmfront.","antwort":"Warmluft gleitet flach auf die Kaltluft auf. Von vorne nach hinten: **Cirrus (ca. 600 km vor der Bodenfront), Cirrostratus, Altostratus, Nimbostratus** mit **Dauerregen** kurz vor der Bodenfront.\n\nDiese Skizze sollte man mehrfach üben und schnell zeichnen können.","art":"skizze","loesungBilder":[{"src":"bilder/9-6-13-warmfront.jpg","alt":"Senkrechter Schnitt durch eine Warmfront mit Cirrus, Cirrostratus, Altostratus, Nimbostratus und Dauerregen"}],"korrigiert":false},{"id":"9.6-14","thema":"9.6","nr":14,"frage":"Kann eine Warmfront eine Temperatur von −1 °C haben?","antwort":"**Ja, natürlich.**\n\nEntscheidend ist nicht die absolute Temperatur, sondern dass die **nachfolgende Luftmasse wärmer ist als die vorherige**. Wenn zuvor beispielsweise −10 °C herrschten, kann auch −1 °C eine Warmfront darstellen.","art":"normal","korrigiert":false},{"id":"9.6-15","thema":"9.6","nr":15,"frage":"Was versteht man unter einer Okklusion?","antwort":"Eine Okklusion ist die Front in einem Tiefdruckgebiet, bei der die **Kaltfront die Warmfront eingeholt** hat.","art":"normal","korrigiert":false},{"id":"9.6-16","thema":"9.6","nr":16,"frage":"Erläutern Sie die Entstehung einer Okklusion. Welche Unterscheidungen gibt es dabei?","antwort":"Durch die höhere Verlagerungsgeschwindigkeit **holt die Kaltfront die Warmfront ein** und hebt die Warmluft vom Boden ab.\n\nIst die Luft vor der Front kälter als hinter der Front, so nimmt diese Warmfrontcharakter an (**Warmfrontokklusion**), im anderen Fall Kaltfrontcharakter (**Kaltfrontokklusion**).","art":"normal","korrigiert":false},{"id":"9.6-17","thema":"9.6","nr":17,"frage":"Welche Zugbahn wird ein okkludiertes Tief auf der Nordhalbkugel voraussichtlich nehmen? Welche Aussage können Sie über seine Bahngeschwindigkeit machen?","antwort":"Ein okkludiertes Tief schwenkt auf der Nordhalbkugel **nach links** von seiner bisherigen Bahn (**Poltendenz**). Die Bahngeschwindigkeit **verringert sich**.","art":"normal","korrigiert":false},{"id":"9.6-18","thema":"9.6","nr":18,"frage":"In einer Wetterkarte mit Warm-, Kalt- und Okklusionsfronten sollen die vorherrschenden Windrichtungen an verschiedenen Punkten eingezeichnet werden.","antwort":"1. **Nordost**\n2. **Süd**\n3. **Südwest**\n4. **Nordwest**\n5. **umlaufender Wind**\n\nDie Warm-, Kalt- und Okklusionsfronten sind dabei ebenfalls markiert. Wenn in der Fragestellung nichts zur Halbkugel angegeben ist, geht man von der Nordhalbkugel aus.","frageBilder":[{"src":"bilder/9-6-18-frage.jpg","alt":"Tiefdruckgebiet auf der Nordhalbkugel mit Warm-, Kalt- und Okklusionsfront und den Punkten 1 bis 5"}],"antwortBilder":[{"src":"bilder/9-6-18-loesung.jpg","alt":"Lösung: Windpfeile an den Punkten 1 bis 5"}],"art":"normal","korrigiert":false},{"id":"9.6-19","thema":"9.6","nr":19,"frage":"Nennen Sie die allgemeine Zuggeschwindigkeit einer Front, wenn diese von vielen Isobaren geschnitten wird.","antwort":"Je mehr Isobaren eine Front schneidet, desto **schneller** zieht sie. Ursache ist der **grössere Druckgradient** und damit die höhere Windgeschwindigkeit.","art":"normal","korrigiert":false},{"id":"9.6-20","thema":"9.6","nr":20,"frage":"Was ist eine Trogwetterlage, wann wird sie gefährlich und was entsteht dabei?","antwort":"Bei einem trogförmig angeordneten Isobarenverlauf, der Ähnlichkeit mit der unteren Hälfte eines Tiefs hat, spricht man von einem **Trog**. Ausser der Winddrehung und den Niederschlägen im Bereich der Trogachse sind normale Tröge ungefährlich. Allerdings besteht **Gewittergefahr**.\n\nLiegen die **Isobaren im Trog sehr eng** beieinander, können dort die **gefährlichsten Stürme** der gemässigten Breiten auftreten. Durch die unterschiedliche Windrichtung hinter und vor der Trogachse entsteht **Kreuzsee** aus Dünung und Windsee.","art":"normal","korrigiert":false},{"id":"9.6-21","thema":"9.6","nr":21,"frage":"Woran lässt sich ein herannahender Trog in einem Tief erkennen?","antwort":"## Vor der Trogachse\n- In der Karte an der **zyklonalen Deformation bzw. Ausbuchtung der Isobaren**. Meist nimmt auch der **Abstand der Isobaren ab**, sodass sich der Druckgradient verschärft.\n- Nach Durchgang der Kaltfront dreht der Wind **nicht auf NW** bis NNW, sondern **behält seine Richtung bei oder dreht zurück**.\n- Der **Luftdruck steigt** nach Durchgang der Kaltfront **nicht an**, bleibt gleich oder beginnt erneut zu fallen. Die **Bewölkung nimmt zu** und Niederschläge folgen.\n\n## Ablauf (gilt für Frage 21, 22 und 23)\n- **Herannahen des Troges** (nach Durchgang der Kalt- oder Okklusionsfront): Der Luftdruck steigt nicht wie erwartet, sondern bleibt gleich oder fällt erneut. Der Wind dreht nicht auf NW, sondern behält seine Richtung bei oder **dreht zurück** und nimmt zu. Bewölkung und Niederschlag nehmen wieder zu. In der Karte: zyklonale Ausbuchtung der Isobaren, enger werdender Isobarenabstand.\n- **Durchgang der Trogachse:** Der Wind **dreht rasch und kräftig nach rechts** (z. B. von SW auf NW), oft mit Sturmstärke und Böen; danach steigt der Luftdruck.\n- **Seegang:** Durch die schnelle Winddrehung trifft neue Windsee auf die alte See bzw. Dünung aus anderer Richtung: **gefährliche Kreuzsee**.","korrigiert":true,"art":"normal"},{"id":"9.6-22","thema":"9.6","nr":22,"frage":"Wie kann man an Bord das Herannahen eines Troges erkennen? Nennen Sie die wesentlichen Merkmale.","antwort":"## Vor der Trogachse\nWenn nach dem Durchgang einer Kalt- oder Okklusionsfront der **Luftdruck gleich bleibt oder sogar weiter fällt** und der **Wind rückdreht sowie zunimmt**, kann man mit der Entwicklung einer Trogwetterlage rechnen. Der Wind kann dabei **Sturmstärke** erreichen.\n\n## Beim Durchgang der Trogachse\nDer Wind dreht rasch nach rechts. Durch die Überlagerung von Windsee und Dünung aus verschiedenen Richtungen kann sich sehr schnell eine **gefährliche Kreuzsee** bilden.\n\n## Ablauf (gilt für Frage 21, 22 und 23)\n- **Herannahen des Troges** (nach Durchgang der Kalt- oder Okklusionsfront): Der Luftdruck steigt nicht wie erwartet, sondern bleibt gleich oder fällt erneut. Der Wind dreht nicht auf NW, sondern behält seine Richtung bei oder **dreht zurück** und nimmt zu. Bewölkung und Niederschlag nehmen wieder zu. In der Karte: zyklonale Ausbuchtung der Isobaren, enger werdender Isobarenabstand.\n- **Durchgang der Trogachse:** Der Wind **dreht rasch und kräftig nach rechts** (z. B. von SW auf NW), oft mit Sturmstärke und Böen; danach steigt der Luftdruck.\n- **Seegang:** Durch die schnelle Winddrehung trifft neue Windsee auf die alte See bzw. Dünung aus anderer Richtung: **gefährliche Kreuzsee**.","korrigiert":true,"art":"normal"},{"id":"9.6-23","thema":"9.6","nr":23,"frage":"Womit muss man bei Trogwetterlagen bezüglich Wind und Seegang rechnen?","antwort":"## Wind\n- **Vor der Trogachse:** Obwohl die Windstärke nach Durchgang der Kaltfront zunächst noch etwas abnimmt, muss man im weiteren Verlauf mit **deutlich zunehmendem Wind bis hin zu Sturmstärke** rechnen; der Wind behält seine Richtung bei oder dreht zurück.\n- **Beim Durchgang der Trogachse:** rasche, kräftige **Rechtsdrehung** des Windes, oft mit Böen.\n\n## Seegang\nMit der raschen Rechtsdrehung des Windes im Bereich der Trogachse entsteht häufig eine **sehr gefährliche Kreuzsee**.\n\n## Ablauf (gilt für Frage 21, 22 und 23)\n- **Herannahen des Troges** (nach Durchgang der Kalt- oder Okklusionsfront): Der Luftdruck steigt nicht wie erwartet, sondern bleibt gleich oder fällt erneut. Der Wind dreht nicht auf NW, sondern behält seine Richtung bei oder **dreht zurück** und nimmt zu. Bewölkung und Niederschlag nehmen wieder zu. In der Karte: zyklonale Ausbuchtung der Isobaren, enger werdender Isobarenabstand.\n- **Durchgang der Trogachse:** Der Wind **dreht rasch und kräftig nach rechts** (z. B. von SW auf NW), oft mit Sturmstärke und Böen; danach steigt der Luftdruck.\n- **Seegang:** Durch die schnelle Winddrehung trifft neue Windsee auf die alte See bzw. Dünung aus anderer Richtung: **gefährliche Kreuzsee**.","korrigiert":true,"art":"normal"},{"id":"9.7-1","thema":"9.7","nr":1,"frage":"Welches sind die typischen Merkmale des Mistral?","antwort":"- kalter, trockener Wind aus **N bis NW**, durch das Rhonetal düsenartig verstärkt\n- entsteht nach Durchzug einer **Kaltfront** über Frankreich nach S/SE, verstärkt durch ein **Tief im Golf von Genua**\n- deutlicher **Temperaturrückgang**\n- **klarer Himmel und sehr gute Fernsicht**\n- im Golfe du Lion häufig **über 8 Bft**, kurzer, steiler und heftiger Seegang\n- Dauer meist **1 bis 3 Tage**, gelegentlich auch deutlich länger","korrigiert":true,"art":"normal"},{"id":"9.7-2","thema":"9.7","nr":2,"frage":"Beschreiben Sie die Etesien (den Meltemi).","antwort":"- jährlich wiederkehrender Wind in der **Ägäis**\n- Richtung: **im Norden der Ägäis NE, in der Mitte N, im Süden NW**\n- **Hoch über Südosteuropa / Tief über Kleinasien**\n- **Mai bis Oktober**\n- Da kontinentale Luft von den Etesien transportiert wird, herrscht **wolkenloses Wetter mit guter Sicht**.\n- stärkste Ausprägung im **Juli und August**\n- teilweise unangenehmer Seegang\n- Die durchschnittliche Windgeschwindigkeit beträgt im Juli/August **5 Bft** in einem Streifen in der Mitte des Ägäischen Meeres.","korrigiert":true,"art":"normal"},{"id":"9.7-3","thema":"9.7","nr":3,"frage":"Im Mittelmeer kennt man verschiedene regionale Winde, die für die Sportschifffahrt gefährlich werden können. Machen Sie Angaben über den Regionalwind, der von der französischen Südküste her wehen kann.","antwort":"**Mistral**-Wetterlagen entstehen, wenn sich eine **Kaltfront über Frankreich nach Süden oder Südosten** verlagert und hinter der Front deutlich kühlere Luft nachströmt. Ein **Tiefdruckgebiet im Raum Genua** kann die Wetterlage zusätzlich verstärken. Der überwiegend aus **Nordwest** wehende Mistral wird durch den **Düseneffekt des Rhonetals** beschleunigt.\n\nEr weht meist **1 bis 3 Tage**, gelegentlich deutlich länger, mit grosser Stärke. Der Himmel ist dabei **wolkenlos**, die Luft **sehr klar mit ausgezeichneter Fernsicht**.","korrigiert":true,"art":"normal"},{"id":"9.7-4","thema":"9.7","nr":4,"frage":"In welcher Gegend des Mittelmeerraumes trifft man auf den Mistral (Majestral)?","antwort":"- **Rhonetal** und Mittelmeerküste Frankreichs\n- **Golfe du Lion**, Bereich Marseille / Toulon\n- **Westküste Korsikas und Strasse von Bonifacio**\n- **Balearen** und Nordwestküste Sardiniens","korrigiert":true,"art":"normal"},{"id":"9.7-5","thema":"9.7","nr":5,"frage":"In welcher früheren amtlichen Publikation des BSH fanden sich umfangreiche Informationen über den Mistral und seine Folgen?","antwort":"Im früheren **Seehandbuch Mittelmeer, Teil 1** des BSH. Dieses Seehandbuch wird heute nicht mehr herausgegeben.","art":"normal","korrigiert":false},{"id":"9.7-6","thema":"9.7","nr":6,"frage":"Erläutern Sie die Regel, nach der man aus der Windrichtung am Beobachtungsort auf die Richtung zum Kern der Zyklone schliessen kann.","antwort":"Mit dem **Rücken zum Wind** stehend, kann der Beobachter den Kern der Zyklone an seiner **linken Seite etwa 22°** (oder auch 20°) **vorlicher als querab** annehmen.","art":"normal","korrigiert":false},{"id":"9.7-7","thema":"9.7","nr":7,"frage":"Machen Sie Angaben über die Sicht- und Windverhältnisse, die in der Regel unmittelbar nach Durchgang der Kaltfront am Beobachtungsort zu erwarten sind.","antwort":"Unmittelbar nach Durchzug der Kaltfront **dreht der Wind** in der Regel **von SW auf NW** und **frischt stark auf**. Absinkende Kaltluft führt zur Wolkenauflösung. Es **klart auf, die Sicht ist gut**.","art":"normal","korrigiert":false},{"id":"9.7-8","thema":"9.7","nr":8,"frage":"Wie werden Seegangshöhen in Wetterberichten in Europa im Allgemeinen angegeben? Was bedeutet diese Angabe und womit muss man rechnen?","antwort":"In der Regel werden Seegangshöhen in **Metern** angegeben. Die Wellenhöhe (Seegangshöhe) stellt den **Mittelwert aus dem Drittel mit den höchsten Wellen** eines Seegangsfeldes dar. Sie wird **signifikante oder kennzeichnende Wellenhöhe H 1/3** genannt.\n\nEs können **doppelt so hohe Wellen** auftreten wie die angegebenen signifikanten Wellenhöhen.","art":"normal","korrigiert":false},{"id":"9.7-9","thema":"9.7","nr":9,"frage":"In Küstennähe, in Mündungen grosser Flüsse und in Meerengen können Gezeiten erhebliche, periodische, in Richtung und Stärke wechselnde Strömungen hervorrufen. Geben Sie an, zu welcher Verformung der Oberflächenwellen dieses führt.","antwort":"## Strom und Wind in gleicher Richtung\n- **Vergrösserung** der Wellenlänge\n- **Abnahme** der Wellensteilheit\n\n## Strom und Wind gegenläufig\n- **Verkürzung** der Wellenlänge\n- **Zunahme** der Wellensteilheit","art":"normal","korrigiert":false},{"id":"9.7-10","thema":"9.7","nr":10,"frage":"Wie ändert sich das Seegangsbild, wenn der Wind gegen den Strom weht?","antwort":"Die **Wellenlänge wird geringer**, die **Wellen werden höher** (steiler).","art":"normal","korrigiert":false},{"id":"9.7-11","thema":"9.7","nr":11,"frage":"Kreuzsee ist eine besondere Form des Seegangs. Unter welchen Bedingungen entsteht eine Kreuzsee?","antwort":"Kreuzsee entsteht, wenn sich **Wellenzüge aus unterschiedlichen Richtungen** und ggf. unterschiedlichen Ursprungs **überlagern** (Interferenz).","art":"normal","korrigiert":false},{"id":"9.7-12","thema":"9.7","nr":12,"frage":"Wo ist mit dem Auftreten von Kreuzseen zu rechnen? (Die Ortsangabe ist zu begründen/erläutern).","antwort":"Mit Kreuzseen ist zu rechnen:\n- wenn **Dünung in ein Sturmfeld** einläuft\n- wenn die Richtung eines Starkwindfeldes sich **rasch ändert**, wie beim **Passieren einer Kaltfront**\n- **in Lee von Inseln**, weil die Wellen beim Passieren der Insel abgelenkt werden\n- in gleicher Weise **hinter einer Bank**","art":"normal","korrigiert":false},{"id":"9.7-13","thema":"9.7","nr":13,"frage":"Nennen Sie Gründe für die besondere Gefährlichkeit von Kreuzseen.","antwort":"Die besondere Gefährlichkeit liegt in:\n- der **unregelmässigen Form** der Wellen\n- der besonderen **Steilheit und Höhe** (bis zum Doppelten der signifikanten Wellenhöhe)\n- der **Verlagerungsrichtung**, die bis zu 90° von der Richtung der Windsee abweichen kann","art":"normal","korrigiert":false},{"id":"9.7-14","thema":"9.7","nr":14,"frage":"Was versteht man unter einer Kreuzsee?","antwort":"**Wellenzüge aus verschiedenen Richtungen** bilden eine Kreuzsee (z. B. nach dem Durchgang einer Kaltfront Dünung aus südwestlicher Richtung und Windsee aus westnordwestlicher Richtung).\n\nIn einer Kreuzsee **überlagern sich die Wellenhöhen** der einzelnen Wellenzüge. Dadurch können kurzfristig Wellenhöhen entstehen, die den **doppelten Betrag der kennzeichnenden Wellenhöhe** erreichen. Kreuzseen gelten als besonders gefährlich für die See- und Sportschifffahrt.","art":"normal","korrigiert":false},{"id":"9.7-15","thema":"9.7","nr":15,"frage":"Was ist unter dem Begriff „Grundsee“ zu verstehen? Beschreiben Sie, wie es insbesondere in der Nordsee (nicht in Flussmündungen!) zu diesem unangenehmen Seegang kommen kann.","antwort":"Man spricht allgemein von Grundsee, wenn Wellen aufgrund **geringer Wassertiefe durch den Meeresboden beeinflusst** und dadurch **aufgesteilt** werden. Es kommt zum Überbrechen hoher bzw. steiler Wellen.\n\nLaufen lange und hohe Wellen aus tieferem Wasser in flachere Bereiche, beispielsweise in die Nordsee, wird die **Orbitalbewegung** der Wasserteilchen durch „Grundberührung“ abgebremst. Die Kreisbewegung der Wasserteilchen wird zunehmend **elliptisch**, wodurch die Wellen instabil werden und brechen.\n\nBei Grundsee entscheidet die Wassertiefe: Die Wellen brechen, wenn ihre **Höhe etwa 0,8 × die Wassertiefe** erreicht. (Das Kriterium «Wellenhöhe > 1/7 der Wellenlänge» gilt für das Brechen im tiefen Wasser.)","korrigiert":true,"art":"normal"},{"id":"9.8-1","thema":"9.8","nr":1,"frage":"Im Internet finden Sie eine Vorhersagekarte für den Bodenwind. Auf welche Höhe über der Meeresoberfläche bezieht sich die Vorhersage und welche Einheit der Windgeschwindigkeit wird bis auf wenige Ausnahmen verwendet?","antwort":"Die Höhe beträgt **10 m über der Meeresoberfläche**.\n\nDie Einheit der Windgeschwindigkeit ist **Knoten**.","art":"normal","korrigiert":false},{"id":"9.8-2","thema":"9.8","nr":2,"frage":"Sie erhalten eine Starkwindwarnung (Near-Gale-Warning) über NAVTEX. Wie gross ist in der Regel der zeitliche Abstand vom Erhalt der Warnung bis zum Eintreffen des Ereignisses?","antwort":"Normalerweise **6 bis 8 Stunden** bevor der Starkwind einsetzt, in Einzelfällen auch kürzer.","art":"normal","korrigiert":false},{"id":"9.8-3","thema":"9.8","nr":3,"frage":"Geben Sie an:\n- in welcher Weise in einem Stationskreis die Himmelsbedeckung nach der vereinfachten Skala angezeigt wird,\n- in welcher Weise der Bedeckungsgrad nach der ausführlichen Skala angegeben wird,\n- wie bei der Beurteilung des Bedeckungsgrades verfahren wird, wenn am Schiffsort blauer Himmel, am Horizont aber einzelne Wolken erkennbar sind.\n\n(Die Angabe kann auch zeichnerisch erfolgen.)","antwort":"## Vereinfachte Skala (Stationskreis)\n- Stationskreis leer: **wolkenlos**\n- 1/4 gefüllt: **heiter bis 1/4 bedeckt**\n- 1/2 gefüllt: **halb bedeckt**\n- 3/4 gefüllt: **wolkig bis 3/4 bedeckt**\n- ganz gefüllt: **bedeckt**\n- Stationskreis mit liegendem Kreuz: **Bedeckungsgrad fraglich**\n\n## Ausführliche Skala\nDer Bedeckungsgrad wird in **Achteln** angegeben.\n\n## Wolken nur am Horizont\nWolken am Horizont bis zu einer Höhe von etwa **10°** werden bei der Beurteilung des Bedeckungsgrades **nicht berücksichtigt**. In diesem Fall lautet die Angabe daher: **wolkenlos**.","legende":true,"antwortBilder":[{"src":"bilder/9-8-3-bedeckung.jpg","alt":"Tabelle: Darstellung der Himmelsbedeckung im Stationskreis nach der vereinfachten Skala"}],"art":"normal","korrigiert":false},{"id":"9.8-4","thema":"9.8","nr":4,"frage":"Nennen Sie mindestens 6 Möglichkeiten, um Wetterinformationen an Bord zu erhalten.","antwort":"- **UKW-Seefunk** (Küstenfunkstellen, Verkehrszentralen)\n- **Hörfunk** (UKW, KW, LW)\n- **NAVTEX**\n- **SafetyNET** (Inmarsat)\n- **RTTY** (Funkfernschreiben) und **Wetterfax** (Faksimile) über Kurzwelle\n- **Internet und Apps** (z. B. DWD-Seewetter, Wetterdienste), auch über Satellit oder Mobilfunk\n- **GRIB-Dateien** (Wind- und Druckvorhersagen) per E-Mail oder Satellit\n- **Telefonabruf** und persönliche **Törnberatung** (z. B. DWD)\n- **Hafenaushänge** und Hafenmeister","korrigiert":true,"art":"normal"},{"id":"9.8-5","thema":"9.8","nr":5,"frage":"Wie genau sind die Windvorhersagen in den Wetterberichten (Richtung, Stärke, Änderungen)?","antwort":"**Windrichtung:** Es werden nur die Hauptrichtungen **N, NE, E, SE, S, SW, W, NW** angegeben, mit einer Genauigkeit von **± 22,5°** (also ein Bereich von 45°). Windrichtungsänderung: recht- oder rückdrehend nur bei jeweils **mindestens 45°** Änderung. Umlaufender Wind nur bis **5 kn**.\n\n**Windstärke:** Mittelwert über einen längeren Zeitraum; bei labilen Luftmassen (Schauern) ist mit Böen zu rechnen, die **2 Bft über dem Mittelwert** liegen können.\n\nBei der Angabe **„böig“** mit **2 Bft** stärkerem Wind rechnen!","korrigiert":true,"art":"normal"},{"id":"9.8-6","thema":"9.8","nr":6,"frage":"Seegebiete sind international festgelegt. In welchen amtlichen Veröffentlichungen können Sie nachlesen, wo sich z. B. das Seegebiet „Fischer“ (in Europa) befindet?","antwort":"- Im **„Funkdienst für die Klein- und Sportschifffahrt“** (AFuS) – Anlage 2.\n- In der **„Admiralty List of Radio Signals“**.","art":"normal","korrigiert":false},{"id":"9.9-1","thema":"9.9","nr":1,"frage":"**Unterlagen:** Bodendruckvorhersagekarte vom 11.09.2017.\n\nSie planen eine Reise in der nördlichen Adria. Sie haben sich die Bodendruckvorhersagekarte eingeholt. Sie beabsichtigen, am 12.09.2017 Ihren Hafen an der kroatischen Küste zu verlassen und in südliche Richtung zu segeln.","antwort":"","titel":"Aufgabe 1","frageBilder":[{"src":"bilder/9-9-1-karte.jpg","alt":"Bodendruckvorhersagekarte vom 11.09.2017, Mittelmeerraum"}],"teile":[{"nr":"1.1","frage":"Welches regionale Windsystem kann in der nördlichen Adria zu einer Wetterlage mit stürmischen Winden mit Orkanböen führen?","antwort":"Die **Bora** ist in der Adria ein gefürchteter Wind, der aus **NNE bis NE** aus den nördlichen Gebieten des Balkans als **Fallwind** mit Sturmstärken in die Adria einfällt. Dieses Windsystem wird in zwei Typen unterschieden."},{"nr":"1.2","frage":"Um welche Typen handelt es sich dabei und wie unterscheiden sich diese hinsichtlich der Wettererscheinungen?","antwort":"## Antizyklonale Bora\nEs überwiegt der Einfluss eines **Hochdruckgebietes** über dem mittel- oder osteuropäischen Festland. Typisch sind Wolkenbildung an den Gebirgskämmen, Wolkenauflösung über See sowie **klare, trockene Luft** mit Cumulusbewölkung.\n\n## Zyklonale Bora\nEs überwiegt der Einfluss einer **Mittelmeerzyklone**. Fronten mit zeitweiser Schichtbewölkung bringen heftige Sturmböen sowie **ergiebige Niederschläge** in Form von Regen, Hagel oder zeitweise Schnee mit sich. Die zyklonale Bora gilt als **gefährlicher**."}],"art":"normal","korrigiert":false},{"id":"9.9-2","thema":"9.9","nr":2,"frage":"Die Abbildung zeigt eine 30-stündige Vorhersagekarte des Deutschen Wetterdienstes für den 13.06.\n\nZeichnen Sie farbig die **Trogachse** ein, die zum Tiefdruckgebiet gehört, welches mit seinem Kern zwischen Island und Schottland liegt!","antwort":"Die Trogachse verläuft vom Tiefkern zwischen Island und Schottland nach Südwesten, entlang der stärksten zyklonalen Ausbuchtung der Isobaren (rote Linie).","titel":"Aufgabe 2","art":"karte","frageBilder":[{"src":"bilder/9-9-2-karte.jpg","alt":"Vorhersagekarte des DWD für den 13.06., ohne Lösung"}],"loesungBilder":[{"src":"bilder/9-9-2-loesung.jpg","alt":"Vorhersagekarte mit der Trogachse in Rot"}],"korrigiert":false},{"id":"9.9-3","thema":"9.9","nr":3,"frage":"Sie erhalten die folgende Wetterkarte für den 31. Mai, 12:00 Uhr UTC.","antwort":"","titel":"Aufgabe 3","korrigiert":true,"frageBilder":[{"src":"bilder/9-9-3-karte.jpg","alt":"Wetterkarte für den 31. Mai, 12 UTC, Europa"}],"antwortBilder":[{"src":"bilder/9-9-3-loesung.jpg","alt":"Wetterkarte mit den Windpfeilen über Nord- und Ostsee in Rot"}],"teile":[{"nr":"1.1","frage":"Machen Sie Angaben zur örtlichen Lage des Hochdruckgebietes im oberen Kartenbereich.","antwort":"Das Hoch hat seinen Schwerpunkt über **Südskandinavien**."},{"nr":"1.2","frage":"Geben Sie die ungefähren Windrichtungen in den Bereichen Nordsee und Ostsee an. Orientieren Sie sich hierbei an dem Verlauf der 1030-hPa-Isobare.","antwort":"- Nordsee: **E-lich bis SE-lich**\n- Ostsee: **NE-lich**"},{"nr":"1.3","frage":"Welches Wetter haben Sie im Bereich der deutschen Ost- und Nordseeküste für die nächsten 12 Stunden zu erwarten? Wind über See mit Richtung und Stärke, Wolken, Luftfeuchte, Sicht, Nebel. Geben Sie eine kurze Begründung.","antwort":"Ein **Hochdruckgebiet** mit Schwerpunkt über Südskandinavien bestimmt weiterhin weitgehend das Wetter in Deutschland. Es handelt sich um eine **stabile Wetterlage**.\n\n- Ostsee: schwacher bis mässiger **NO-Wind**.\n- Nordseeküste: schwacher bis mässiger Wind aus **östlichen Richtungen**, leicht böig, antizyklonaler Wind.\n\nZu erwarten sind **flache Cumulusbewölkung** mit stärkerer Entwicklung am Nachmittag, **geringe Luftfeuchte**, relativ **gute Sicht** und **keine Nebelgefahr**."}],"art":"normal"},{"id":"9.9-4","thema":"9.9","nr":4,"frage":"**Unterlagen:** Bodendruckvorhersagekarte vom 19.11.2004 mit Prognose T+48h und T+72h für den 21.11. und 22.11.\n\nSie planen eine Reise von der Elbe zur Ostküste von England. Über das Internet haben Sie in Cuxhaven Bodendruckvorhersagekarten erhalten. Sie werten diese zusammen mit Ihrer Crew aus. Zusätzlich liegen Ihnen Windvorhersagen für die Nordsee vor.","antwort":"","titel":"Aufgabe 4","korrigiert":true,"frageBilder":[{"src":"bilder/9-9-4-t48.jpg","alt":"Bodendruckvorhersagekarte T+48h für den 21.11."},{"src":"bilder/9-9-4-t72.jpg","alt":"Bodendruckvorhersagekarte T+72h für den 22.11."}],"teile":[{"nr":"1.1","punkte":8,"frage":"Über der Nordsee weht auf der Rückseite eines Tiefdruckgebiets über Russland ein nordwestlicher Wind. Welche typischen Verhältnisse sind hinsichtlich der Sicht, der Wettererscheinungen und der Böigkeit des Windes auf der Rückseite (hinter einer Kaltfront) zu erwarten?","antwort":"**Wettererscheinungen:** Hinter einer Kaltfront entwickeln sich **Cumuluswolken** (Haufen- bzw. Schauerwolken), aber auch **Cumulonimbus**-Wolken; daraus können **Gewitter mit Hagel oder Graupel** entstehen.\n\n**Sicht:** Da die Luftmasse auf der Rückseite einer Kaltfront kalt ist, herrscht normalerweise **gute Sicht**, Ausnahme in Schauernähe (bei Gewitter).\n\n**Böigkeit:** Mit einer **erhöhten Böigkeit** muss aufgrund der Konstellation, Quellwolken und Schauer, gerechnet werden (labile Luftschichtung). Die Böen liegen etwa **2 Bft über dem Mittelwind**."},{"nr":"1.2","punkte":4,"frage":"Wie wird sich die Windrichtung von der Vorhersagekarte T+48h bis T+72h in der Nordsee ändern? Welche Windrichtung erwarten Sie zum Zeitpunkt T+48h und T+72h in der Umgebung von Helgoland? Beschreiben Sie den Verlauf der Windrichtungsänderung!","antwort":"- Wetterkarte T+48h: Wind aus **NW**\n- Wetterkarte T+72h: Wind aus **SSW**\n\nDie Windrichtung wird während dieser Zeit **von Nordwest über West auf Südwest** drehen."},{"nr":"1.3","punkte":2,"frage":"Ist der Wind rückdrehend oder rechtdrehend?","antwort":"Der Wind ist **rückdrehend**."},{"nr":"1.4","punkte":2,"frage":"Welcher Typ von Front ist in der Bodendruckvorhersagekarte T+72h über der „Südwestlichen Nordsee“ eingezeichnet?","antwort":"Es ist eine **Warmfront** eingezeichnet."},{"nr":"1.5","punkte":4,"frage":"Sie bleiben in Cuxhaven! Welche Wolkentypen erwarten Sie bei der Annäherung der Front bis zum Zeitpunkt T+72h über der Nordsee?","antwort":"Vor einer Warmfront ziehen **Schichtwolken** auf, da die warme Luftmasse auf die kalte Luftmasse aufgleitet. Zuerst kommen einzelne **Cirren** (ca. 600 km vor der Warmfront), dann **Cirrostratus** (hohe Wolken), danach **Altostratus** (mittelhohe Wolken) bis zu **Nimbostratus** (niedrige Regenwolken)."}],"art":"normal"},{"id":"9.9-5","thema":"9.9","nr":5,"frage":"In der Bodendruckvorhersage soll der **Trog** mit einer gestrichelten Linie eingezeichnet werden, sowie **zwei Okklusionsfronten** markiert werden.","antwort":"Die Lösung ist in der Karte rot eingezeichnet: der Trog als Linie, die Okklusionsfronten mit Pfeilen.","titel":"Aufgabe 5","art":"karte","frageBilder":[{"src":"bilder/9-9-5-karte.jpg","alt":"Bodendruckvorhersagekarte vom 07.01.2009, ohne Lösung"}],"loesungBilder":[{"src":"bilder/9-9-5-loesung.jpg","alt":"Bodendruckvorhersagekarte mit Trog und markierten Okklusionsfronten in Rot"}],"korrigiert":false}]}</script>
+<script>
+/* ==========================================================================
+   MeteoFragen
+   Teil 1: Daten, Lernstand und Auswahl (ohne DOM)
+   Teil 2: Ablauf der Runde und Oberfläche
+   ========================================================================== */
+"use strict";
+
+/* ---------------------------------------------------------------------------
+   Teil 1
+   --------------------------------------------------------------------------- */
+const DATEN = JSON.parse(document.getElementById("meteo-daten").textContent);
+const FRAGEN = DATEN.fragen;
+const THEMEN = DATEN.themen;
+const NACH_ID = new Map(FRAGEN.map((f) => [f.id, f]));
+const THEMA_NAME = Object.fromEntries(THEMEN.map((t) => [t.id, t.name]));
+const zaehlt = (f) => f.art === "normal";
+
+const Speicher = (() => {
+  const notfall = {};
+  let ok = true;
+  try { const k = "__meteo"; localStorage.setItem(k, "1"); localStorage.removeItem(k); } catch (e) { ok = false; }
+  return {
+    lesen(k, standard) {
+      try {
+        const roh = ok ? localStorage.getItem(k) : notfall[k];
+        return roh ? JSON.parse(roh) : standard;
+      } catch (e) { return standard; }
+    },
+    schreiben(k, wert) {
+      const roh = JSON.stringify(wert);
+      if (ok) { try { localStorage.setItem(k, roh); return; } catch (e) { /* voll */ } }
+      notfall[k] = roh;
+    },
+    dauerhaft: () => ok,
+  };
+})();
+
+const K_EINST = "meteo.einstellungen";
+const K_STAND = "meteo.lernstand";
+const VERLAUF_MAX = 10;
+
+function leererStand() { return { v: 1, runden: 0, fragen: {} }; }
+let stand = Speicher.lesen(K_STAND, leererStand());
+if (!stand || stand.v !== 1 || typeof stand.fragen !== "object") stand = leererStand();
+function standSpeichern() { Speicher.schreiben(K_STAND, stand); }
+
+function eintrag(id) { return stand.fragen[id] || null; }
+function quote(id) {
+  const e = eintrag(id);
+  if (!e || !e.verlauf || !e.verlauf.length) return null;
+  return e.verlauf.reduce((a, b) => a + b, 0) / e.verlauf.length;
+}
+function klasse(id) {
+  const f = NACH_ID.get(id);
+  if (!zaehlt(f)) return eintrag(id) && eintrag(id).n ? "gesehen" : "neu";
+  const q = quote(id);
+  if (q === null) return "neu";
+  if (q >= 0.8) return "sicher";
+  if (q >= 0.4) return "teilweise";
+  return "unsicher";
+}
+// "Schwäche": schon einmal nicht oder teilweise gewusst und seither nicht zweimal in Folge gewusst
+function istSchwach(id) {
+  const f = NACH_ID.get(id);
+  if (!zaehlt(f)) return false;
+  const e = eintrag(id);
+  if (!e || !e.verlauf || !e.verlauf.length) return false;
+  const v = e.verlauf, n = v.length;
+  if (n >= 2 && v[n - 1] === 1 && v[n - 2] === 1) return false;
+  return v.some((w) => w < 1);
+}
+function fehlerquote(id) { const q = quote(id); return q === null ? 0 : 1 - q; }
+
+function verbuchen(id, wert) {
+  const e = stand.fragen[id] || (stand.fragen[id] = { n: 0, zuletzt: 0, verlauf: [] });
+  e.n += 1;
+  e.zuletzt = stand.runden;
+  if (wert !== null) {
+    e.verlauf.push(wert);
+    if (e.verlauf.length > VERLAUF_MAX) e.verlauf.splice(0, e.verlauf.length - VERLAUF_MAX);
+  }
+  standSpeichern();
+}
+
+function mischen(liste) {
+  const a = liste.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Gewichtete Auswahl wie KVR II: nie gefragte zuerst, sonst
+// Runden seit letzter Abfrage × (1 + 3 × Fehlerquote) × Zufall 0,9–1,1
+function gewichtetWaehlen(pool, n) {
+  if (n >= pool.length) return pool.slice();
+  const prio = (f) => {
+    const e = eintrag(f.id);
+    if (!e || !e.n) return 1e6 + Math.random();
+    const seit = Math.max(1, stand.runden - e.zuletzt + 1);
+    const gew = zaehlt(f) ? 1 + 3 * fehlerquote(f.id) : 1.5;
+    return seit * gew * (0.9 + Math.random() * 0.2);
+  };
+  return pool.map((f) => [prio(f), f]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]);
+}
+
+// Anteil aller Fragen: aufgerundet, nach Themengrösse verteilt (grösster Rest)
+function anteilVerteilen(bruch) {
+  const total = Math.ceil(FRAGEN.length * bruch);
+  const groessen = THEMEN.map((t) => FRAGEN.filter((f) => f.thema === t.id).length);
+  const exakt = groessen.map((g) => (g * total) / FRAGEN.length);
+  const quote = exakt.map(Math.floor);
+  let rest = total - quote.reduce((a, b) => a + b, 0);
+  const reihenfolge = exakt.map((x, i) => [x - Math.floor(x), Math.random(), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, , i] of reihenfolge) { if (rest <= 0) break; if (quote[i] < groessen[i]) { quote[i]++; rest--; } }
+  return { total, quote };
+}
+
+const ANTEILE = [
+  { wert: "1/8", bruch: 1 / 8, titel: "⅛" },
+  { wert: "1/4", bruch: 1 / 4, titel: "¼" },
+  { wert: "1/3", bruch: 1 / 3, titel: "⅓" },
+  { wert: "1/2", bruch: 1 / 2, titel: "½" },
+  { wert: "alle", bruch: 1, titel: "Alle" },
+];
+
+function rundeZusammenstellen(e) {
+  if (e.art === "thema") {
+    const pool = FRAGEN.filter((f) => f.thema === e.thema);
+    const n = pool.length <= 6 || e.themaAnzahl === "alle" ? pool.length : Math.min(Number(e.themaAnzahl), pool.length);
+    return mischen(gewichtetWaehlen(pool, n));
+  }
+  if (e.art === "anteil") {
+    const a = ANTEILE.find((x) => x.wert === e.anteil) || ANTEILE[0];
+    const { quote } = anteilVerteilen(a.bruch);
+    let auswahl = [];
+    THEMEN.forEach((t, i) => { auswahl = auswahl.concat(gewichtetWaehlen(FRAGEN.filter((f) => f.thema === t.id), quote[i])); });
+    return mischen(auswahl);
+  }
+  if (e.art === "schwach") {
+    const pool = schwachePool();
+    const n = e.schwachAnzahl === "alle" ? pool.length : Math.min(Number(e.schwachAnzahl), pool.length);
+    return mischen(pool.slice(0, n));
+  }
+  return [];
+}
+function schwachePool() {
+  return FRAGEN.filter((f) => istSchwach(f.id))
+    .map((f) => [fehlerquote(f.id), Math.random(), f])
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .map((x) => x[2]);
+}
+
+/* ---------------------------------------------------------------------------
+   Teil 2
+   --------------------------------------------------------------------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const falten = (s) => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Mini-Markdown der Fragedaten: "- " Liste, "1. " nummeriert, "## " Titel, **fett**
+function md(text) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const zeilen = String(text || "").split("\n");
+  let html = "", liste = null, absatz = [];
+  const absatzEnde = () => { if (absatz.length) { html += "<p>" + absatz.map(inline).join("<br>") + "</p>"; absatz = []; } };
+  const listeEnde = () => { if (liste) { html += `</${liste}>`; liste = null; } };
+  for (const roh of zeilen) {
+    const z = roh.trimEnd();
+    let m;
+    if (!z.trim()) { absatzEnde(); listeEnde(); continue; }
+    if ((m = z.match(/^## (.*)$/))) { absatzEnde(); listeEnde(); html += `<p class="md-h">${inline(m[1])}</p>`; continue; }
+    if ((m = z.match(/^- (.*)$/))) { absatzEnde(); if (liste !== "ul") { listeEnde(); html += "<ul>"; liste = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = z.match(/^\d+\. (.*)$/))) { absatzEnde(); if (liste !== "ol") { listeEnde(); html += "<ol>"; liste = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    listeEnde(); absatz.push(z);
+  }
+  absatzEnde(); listeEnde();
+  return html;
+}
+function nurText(s) { return String(s || "").replace(/\*\*/g, "").replace(/^(## |- |\d+\. )/gm, ""); }
+
+const LUPE = '<span class="lupe" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>';
+function bilderHtml(liste, klein) {
+  return (liste || []).map((b, i) =>
+    `<button type="button" class="bild${klein ? " klein" : ""}" data-zoom="${esc(b.src)}" data-alt="${esc(b.alt)}" aria-label="Bild vergrössern: ${esc(b.alt)}"><img src="${esc(b.src)}" alt="${esc(b.alt)}" loading="${i ? "lazy" : "eager"}">${LUPE}</button>`
+  ).join("");
+}
+const istKlein = (b) => /\.(png|svg)$/.test(b.src);
+function bilderBlock(liste) {
+  if (!liste || !liste.length) return "";
+  return `<div class="bilder">${liste.map((b) => bilderHtml([b], istKlein(b))).join("")}</div>`;
+}
+
+function frageLabel(f) { return `${f.thema} ${THEMA_NAME[f.thema]} · ${f.titel || "Frage " + f.nr}`; }
+
+// Musterlösung einer Frage als HTML (Runde und Panels)
+function loesungHtml(f) {
+  let h = "";
+  const zeichnen = f.art !== "normal";
+  if (f.korrigiert) h += `<p class="korr">korrigiert gegenüber Skript</p>`;
+  if (f.teile) {
+    h += `<div class="teilfragen">` + f.teile.map((t) =>
+      `<div class="teilfrage"><span class="tf-nr">${esc(t.nr)}</span><span class="tf-text">${md(t.frage).replace(/^<p>|<\/p>$/g, "")}${t.punkte ? `<span class="tf-pkt">${t.punkte} P.</span>` : ""}</span>
+       <div class="tf-antwort loesung md">${md(t.antwort)}</div></div>`).join("") + `</div>`;
+  }
+  if (f.antwort) h += `<div class="loesung md${zeichnen ? " skizze" : ""}">${md(f.antwort)}</div>`;
+  h += bilderBlock(zeichnen ? f.loesungBilder : f.antwortBilder);
+  if (f.korrekturNotiz) h += `<p class="korr-notiz">${esc(f.korrekturNotiz)}</p>`;
+  if (zeichnen) h += `<span class="ohne-wertung">Zeichenaufgabe · zählt nicht zum Score</span>`;
+  return h;
+}
+
+function frageHtml(f) {
+  let h = "";
+  if (f.titel) h += `<span class="q-titel">${esc(f.titel)}</span>`;
+  h += md(f.frage);
+  return h;
+}
+
+/* ---------- Einstellungen ---------- */
+const STANDARD = { art: "thema", thema: "9.1", themaAnzahl: "alle", anteil: "1/4", schwachAnzahl: "7" };
+let einst = Object.assign({}, STANDARD, Speicher.lesen(K_EINST, {}));
+function einstSpeichern() { Speicher.schreiben(K_EINST, einst); }
+
+/* ---------- Bildschirme ---------- */
+let aktuell = "start";
+function zeige(name) {
+  for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== "s-" + name;
+  aktuell = name;
+  $("zurueck").hidden = name === "start";
+  const inRunde = name === "frage";
+  $("btn-fortschritt").hidden = inRunde;
+  $("btn-liste").hidden = inRunde;
+  const crumbs = { start: "Wetterkunde · SSS", ergebnis: "Ergebnis", fortschritt: "Fortschritt", liste: "Alle Fragen" };
+  if (!inRunde) $("crumb").textContent = crumbs[name] || "";
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Radiogruppen ---------- */
+function radiogruppe(el, optionen, gewaehlt, beiWahl) {
+  el.innerHTML = optionen.map((o) =>
+    `<button type="button" class="choice${o.span ? " span2" : ""}" role="radio" data-wert="${esc(o.wert)}" aria-checked="${o.wert === gewaehlt}" ${o.aus ? 'aria-disabled="true"' : ""} tabindex="${o.wert === gewaehlt ? 0 : -1}" ${o.aria ? `aria-label="${esc(o.aria)}"` : ""}>` +
+    `<span class="choice-title${o.klasse ? " " + o.klasse : ""}">${o.titel}</span>${o.sub ? `<span class="choice-sub">${esc(o.sub)}</span>` : ""}</button>`
+  ).join("");
+  el.onclick = (ev) => {
+    const b = ev.target.closest(".choice");
+    if (!b || b.getAttribute("aria-disabled") === "true") return;
+    beiWahl(b.dataset.wert);
+  };
+  el.onkeydown = (ev) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) return;
+    const knoepfe = [...el.querySelectorAll('.choice:not([aria-disabled="true"])')];
+    const i = knoepfe.indexOf(document.activeElement);
+    if (i < 0) return;
+    ev.preventDefault();
+    const j = (i + (ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1) + knoepfe.length) % knoepfe.length;
+    beiWahl(knoepfe[j].dataset.wert);
+    const neu = el.querySelector(`.choice[data-wert="${knoepfe[j].dataset.wert}"]`);
+    if (neu) neu.focus();
+  };
+}
+
+function startAufbauen() {
+  // Übungsart
+  const artEl = $("wahl-art");
+  for (const b of artEl.querySelectorAll(".choice")) {
+    b.setAttribute("aria-checked", String(b.dataset.wert === einst.art));
+    b.tabIndex = b.dataset.wert === einst.art ? 0 : -1;
+  }
+  artEl.onclick = (ev) => { const b = ev.target.closest(".choice"); if (b) { einst.art = b.dataset.wert; einstSpeichern(); startAufbauen(); } };
+  artEl.onkeydown = (ev) => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) return;
+    ev.preventDefault();
+    const arten = ["thema", "anteil", "schwach"];
+    const i = arten.indexOf(einst.art);
+    einst.art = arten[(i + (ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1) + 3) % 3];
+    einstSpeichern(); startAufbauen();
+    artEl.querySelector(`[data-wert="${einst.art}"]`).focus();
+  };
+
+  $("block-thema").hidden = einst.art !== "thema";
+  $("block-anteil").hidden = einst.art !== "anteil";
+  $("block-schwach").hidden = einst.art !== "schwach";
+
+  // Thema
+  radiogruppe($("wahl-thema"), THEMEN.map((t) => {
+    const n = FRAGEN.filter((f) => f.thema === t.id).length;
+    return { wert: t.id, titel: `<span class="choice-tag">${t.id}</span>${esc(t.name)}`, sub: n === 1 ? "1 Frage" : `${n} ${t.id === "9.9" ? "Aufgaben" : "Fragen"}` };
+  }), einst.thema, (w) => { einst.thema = w; einstSpeichern(); startAufbauen(); });
+
+  const themaN = FRAGEN.filter((f) => f.thema === einst.thema).length;
+  $("block-thema-anzahl").hidden = themaN <= 6;
+  if (themaN > 6) {
+    if (einst.themaAnzahl !== "alle" && Number(einst.themaAnzahl) > themaN) einst.themaAnzahl = "alle";
+    radiogruppe($("wahl-thema-anzahl"), [
+      { wert: "7", titel: "7", sub: "Fragen" },
+      { wert: "15", titel: "15", sub: "Fragen", aus: themaN < 15 },
+      { wert: "alle", titel: "Alle", sub: `${themaN} Fragen` },
+    ], einst.themaAnzahl, (w) => { einst.themaAnzahl = w; einstSpeichern(); startAufbauen(); });
+  }
+
+  // Anteil
+  radiogruppe($("wahl-anteil"), ANTEILE.map((a) => {
+    const n = Math.ceil(FRAGEN.length * a.bruch);
+    return { wert: a.wert, titel: a.titel, klasse: "bruch", sub: `${n}`, aria: `${a.wert === "alle" ? "Alle" : a.wert}, ${n} Fragen` };
+  }), einst.anteil, (w) => { einst.anteil = w; einstSpeichern(); startAufbauen(); });
+
+  // Schwächen
+  const pool = schwachePool();
+  $("schwach-sub").textContent = pool.length
+    ? `${pool.length} ${pool.length === 1 ? "Frage" : "Fragen"} mit Fehlern, höchste Fehlerquote zuerst`
+    : "Noch keine Schwächen erfasst";
+  radiogruppe($("wahl-schwach-anzahl"), [
+    { wert: "7", titel: "7", sub: "Fragen", aus: pool.length < 1 },
+    { wert: "15", titel: "15", sub: "Fragen", aus: pool.length <= 7 },
+    { wert: "alle", titel: "Alle", sub: `${pool.length} Fragen`, aus: pool.length < 1 },
+  ], einst.schwachAnzahl, (w) => { einst.schwachAnzahl = w; einstSpeichern(); startAufbauen(); });
+
+  $("btn-start").disabled = einst.art === "schwach" && pool.length === 0;
+  $("btn-start").textContent = einst.art === "schwach" && pool.length === 0 ? "Noch keine Schwächen" : "Runde starten";
+
+  // Lernstand-Kurzzeile
+  const z = { sicher: 0, teilweise: 0, unsicher: 0, neu: 0 };
+  FRAGEN.filter(zaehlt).forEach((f) => { const k = klasse(f.id); if (z[k] !== undefined) z[k]++; });
+  $("stand-zeile").innerHTML = `Lernstand: <b class="g">${z.sicher}</b> sicher · <b>${z.teilweise}</b> teilweise · <b class="r">${z.unsicher}</b> unsicher · <b>${z.neu}</b> neu`;
+}
+
+/* ---------- Runde ---------- */
+let runde = null;
+const WDH_ABSTAND = 3, WDH_MAX = 2, SKIP_MAX = 2;
+
+function rundeStarten(fragen, quelle) {
+  if (!fragen.length) { toast("Keine Fragen in dieser Auswahl"); return; }
+  stand.runden += 1; standSpeichern();
+  runde = {
+    quelle: quelle || Object.assign({}, einst),
+    reihe: fragen.map((f) => ({ id: f.id, wdh: 0, skip: 0 })),
+    pos: 0,
+    gestellt: fragen.length,
+    ergebnis: new Map(),   // id -> erster Wert (1, 0.5, 0) oder null bei Zeichenaufgaben
+    spaeter: new Map(),    // id -> letzter Wert einer Wiederholung
+    wdhZahl: new Map(),
+    erledigt: new Set(),
+    vorzeitig: false,
+  };
+  zeige("frage");
+  frageZeigen();
+}
+
+function aktuelleFrage() { return runde.reihe[runde.pos]; }
+
+function frageZeigen() {
+  const eintragR = aktuelleFrage();
+  const f = NACH_ID.get(eintragR.id);
+  const erledigt = runde.erledigt.size;
+  $("meter-i").style.width = `${(erledigt / runde.gestellt) * 100}%`;
+  $("meter").setAttribute("aria-valuemax", String(runde.gestellt));
+  $("meter").setAttribute("aria-valuenow", String(erledigt));
+  $("crumb").textContent = `${erledigt} von ${runde.gestellt} erledigt`;
+
+  const nummer = Math.min(erledigt + 1, runde.gestellt);
+  const wdh = eintragR.wdh > 0 ? ` · <span class="wdh">Wiederholung ${eintragR.wdh} von ${WDH_MAX}</span>` : "";
+  $("q-label").innerHTML = `Frage ${nummer} von ${runde.gestellt} · ${esc(f.thema)}${f.titel ? "" : " Nr. " + f.nr}${wdh}`;
+
+  const qt = $("q-text");
+  qt.innerHTML = frageHtml(f);
+  qt.classList.toggle("lang", nurText(f.frage).length > 160);
+  $("q-bilder").innerHTML = (f.frageBilder || []).map((b) => bilderHtml([b], istKlein(b))).join("");
+  $("q-bilder").hidden = !(f.frageBilder || []).length;
+  $("q-teile").innerHTML = (f.teile || []).map((t) =>
+    `<div class="teilfrage"><span class="tf-nr">${esc(t.nr)}</span><span class="tf-text">${md(t.frage).replace(/^<p>|<\/p>$/g, "")}${t.punkte ? `<span class="tf-pkt">${t.punkte} P.</span>` : ""}</span></div>`).join("");
+  $("q-teile").hidden = !f.teile;
+
+  const zeichnen = f.art !== "normal";
+  const auftrag = $("q-auftrag");
+  auftrag.hidden = !zeichnen;
+  if (f.art === "karte") auftrag.textContent = "Zeichenaufgabe: Lösung auf einem Ausdruck oder in Gedanken einzeichnen, dann mit «Lösung» vergleichen. Zählt nicht zum Score.";
+  if (f.art === "skizze") auftrag.textContent = "Zeichenaufgabe: Skizze bzw. Zeichen auf Papier zeichnen, dann mit «Lösung» vergleichen. Zählt nicht zum Score.";
+
+  $("notiz").value = "";
+  $("notiz").readOnly = false;
+  $("notiz").hidden = f.art === "karte";
+  document.querySelector(".notiz-label").hidden = f.art === "karte";
+
+  $("btn-loesung").textContent = zeichnen ? "Lösung" : "Musterlösung";
+  $("btn-legende").hidden = !f.legende;
+  $("btn-skip").disabled = eintragR.skip >= SKIP_MAX || runde.pos >= runde.reihe.length - 1;
+  $("q-aktionen").hidden = false;
+  $("q-auswertung").hidden = true;
+  $("kbd-hint").hidden = !matchMedia("(hover:hover) and (pointer:fine)").matches;
+  qt.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function loesungZeigen() {
+  const f = NACH_ID.get(aktuelleFrage().id);
+  const zeichnen = f.art !== "normal";
+  $("q-aktionen").hidden = true;
+  $("q-auswertung").hidden = false;
+  $("loes-titel").textContent = zeichnen ? "Lösung" : "Musterlösung";
+  $("q-loesung").innerHTML = loesungHtml(f);
+  $("notiz").readOnly = true;
+  $("q-bewerten").hidden = zeichnen;
+  $("btn-weiter").hidden = !zeichnen;
+  $("btn-weiter").textContent = runde.erledigt.size + 1 >= runde.gestellt && runde.pos >= runde.reihe.length - 1 ? "Zum Ergebnis" : "Weiter";
+  $("btn-legende2").hidden = !f.legende;
+  $("loes-titel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+function bewerten(wert) {
+  const r = aktuelleFrage();
+  const f = NACH_ID.get(r.id);
+  const zeichnen = f.art !== "normal";
+  const erstes = !runde.ergebnis.has(r.id);
+  if (erstes) {
+    runde.ergebnis.set(r.id, zeichnen ? null : wert);
+    verbuchen(r.id, zeichnen ? null : wert);
+  } else if (!zeichnen) {
+    runde.spaeter.set(r.id, wert);
+  }
+  // Nicht gewusst: nach 3 anderen Fragen nochmals, höchstens 2-mal
+  if (!zeichnen && wert === 0 && r.wdh < WDH_MAX) {
+    const ziel = Math.min(runde.pos + 1 + WDH_ABSTAND, runde.reihe.length);
+    runde.reihe.splice(ziel, 0, { id: r.id, wdh: r.wdh + 1, skip: 0 });
+    runde.wdhZahl.set(r.id, r.wdh + 1);
+  } else {
+    runde.erledigt.add(r.id);
+  }
+  naechsteFrage();
+}
+
+function ueberspringen() {
+  const r = aktuelleFrage();
+  if (r.skip >= SKIP_MAX) return;
+  runde.reihe.splice(runde.pos, 1);
+  r.skip += 1;
+  const ziel = Math.min(runde.pos + WDH_ABSTAND, runde.reihe.length);
+  runde.reihe.splice(ziel, 0, r);
+  toast("Kommt später nochmals");
+  frageZeigen();
+}
+
+function naechsteFrage() {
+  runde.pos += 1;
+  if (runde.pos >= runde.reihe.length) { ergebnisZeigen(); return; }
+  frageZeigen();
+}
+
+/* ---------- Ergebnis ---------- */
+function ergebnisZeigen() {
+  zeige("ergebnis");
+  const werte = [...runde.ergebnis.entries()].filter(([, w]) => w !== null);
+  const zeichnen = [...runde.ergebnis.values()].filter((w) => w === null).length;
+  const summe = werte.reduce((a, [, w]) => a + w, 0);
+  const pct = werte.length ? Math.round((summe / werte.length) * 100) : 0;
+  $("erg-eyebrow").textContent = runde.vorzeitig ? `Vorzeitig beendet · ${runde.ergebnis.size} von ${runde.gestellt} Fragen gestellt` : "Ergebnis";
+  $("erg-score").textContent = werte.length ? `${pct} %` : "–";
+  const gew = werte.filter(([, w]) => w === 1).length;
+  const teil = werte.filter(([, w]) => w === 0.5).length;
+  const nicht = werte.filter(([, w]) => w === 0).length;
+  $("erg-tally").textContent = `${gew}/${werte.length}`;
+  $("erg-tally-text").textContent = "beim ersten Mal gewusst";
+  const facts = [];
+  if (teil) facts.push(`<span class="fact"><b>${teil}</b>teilweise</span>`);
+  if (nicht) facts.push(`<span class="fact"><b>${nicht}</b>nicht gewusst</span>`);
+  const nachWdh = [...runde.spaeter.entries()].filter(([id, w]) => w === 1 && runde.ergebnis.get(id) === 0).length;
+  if (nachWdh) facts.push(`<span class="fact"><b>${nachWdh}</b>nach Wiederholung gewusst</span>`);
+  if (zeichnen) facts.push(`<span class="fact"><b>${zeichnen}</b>Zeichenaufgaben ohne Wertung</span>`);
+  if (!teil && !nicht && werte.length) facts.push(`<span class="fact">alle beim ersten Mal gewusst</span>`);
+  $("erg-facts").innerHTML = facts.join("");
+
+  const fehler = werte.filter(([, w]) => w < 1).map(([id]) => id);
+  $("erg-liste-titel").hidden = !fehler.length;
+  $("erg-liste").innerHTML = fehler.map((id) => {
+    const f = NACH_ID.get(id);
+    const w = runde.ergebnis.get(id);
+    const spaet = runde.spaeter.get(id);
+    let status = w === 0.5 ? "teilweise gewusst" : "nicht gewusst";
+    if (w === 0 && spaet === 1) status += `, nach ${runde.wdhZahl.get(id)}. Wiederholung gewusst`;
+    else if (w === 0 && runde.wdhZahl.get(id) >= WDH_MAX) status += ", bleibt offen";
+    return `<button type="button" class="miss${w === 0.5 || spaet === 1 ? " teil" : ""}" data-id="${esc(id)}"><b>${esc(f.thema)}</b><span>${esc(f.titel ? f.titel + ": " : "")}${esc(kurz(nurText(f.frage), 110))}<small>${esc(status)}</small></span></button>`;
+  }).join("");
+  $("btn-fehler").hidden = !fehler.length;
+  $("btn-fehler").textContent = `Fehler nochmals üben (${fehler.length})`;
+  runde.fehler = fehler;
+  $("erg-score").focus?.();
+}
+function kurz(s, n) { s = s.replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+/* ---------- Fortschritt ---------- */
+function fortschrittZeigen() {
+  zeige("fortschritt");
+  const gezaehlt = FRAGEN.filter(zaehlt);
+  const z = { sicher: 0, teilweise: 0, unsicher: 0, neu: 0 };
+  gezaehlt.forEach((f) => z[klasse(f.id)]++);
+  $("fs-lede").textContent = `${stand.runden} ${stand.runden === 1 ? "Runde" : "Runden"} gespielt. Von ${gezaehlt.length} bewerteten Fragen sind ${z.sicher} sicher, ${z.teilweise} teilweise, ${z.unsicher} unsicher und ${z.neu} noch neu. Massgebend sind die letzten ${VERLAUF_MAX} Bewertungen je Frage.`;
+  $("fs-themen").innerHTML = THEMEN.map((t) => {
+    const fr = FRAGEN.filter((f) => f.thema === t.id);
+    const gz = fr.filter(zaehlt);
+    const k = { sicher: 0, teilweise: 0, unsicher: 0, neu: 0 };
+    gz.forEach((f) => k[klasse(f.id)]++);
+    const p = (n) => (gz.length ? (n / gz.length) * 100 : 0);
+    const kacheln = fr.map((f) => {
+      const kl = klasse(f.id);
+      const q = quote(f.id);
+      const e = eintrag(f.id);
+      const css = { sicher: "good", teilweise: "mid", unsicher: "bad" }[kl] || "";
+      const unten = !zaehlt(f) ? (e && e.n ? "gesehen" : "✎") : q === null ? "neu" : `${Math.round(q * 100)}%`;
+      const tip = !zaehlt(f) ? `Zeichenaufgabe, ${e && e.n ? e.n + "× gesehen" : "noch nicht gesehen"}` : q === null ? "noch nicht bewertet" : `${Math.round(q * 100)} % aus ${e.verlauf.length} Bewertungen`;
+      return `<button type="button" class="tile ${css}${zaehlt(f) ? "" : " zeichnen"}" data-id="${esc(f.id)}" title="${esc(tip)}" aria-label="${esc(f.thema + " " + (f.titel || "Frage " + f.nr) + ": " + tip)}"><b>${f.nr}</b><small>${esc(unten)}</small></button>`;
+    }).join("");
+    return `<div class="thema-stat"><div class="part-head"><h3>${esc(t.id)} ${esc(t.name)}</h3><span>${k.sicher}/${gz.length} sicher</span></div>
+      <div class="balken" role="img" aria-label="${k.sicher} sicher, ${k.teilweise} teilweise, ${k.unsicher} unsicher, ${k.neu} neu"><i class="g" style="width:${p(k.sicher)}%"></i><i class="m" style="width:${p(k.teilweise)}%"></i><i class="b" style="width:${p(k.unsicher)}%"></i></div>
+      <div class="lgrid">${kacheln}</div></div>`;
+  }).join("");
+}
+
+function exportieren() {
+  const d = new Date();
+  const tag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const blob = new Blob([JSON.stringify(Object.assign({ app: "MeteoFragen", gespeichert: d.toISOString() }, stand), null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `meteo-lernstand-${tag}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Lernstand gespeichert");
+}
+function importieren(datei) {
+  const leser = new FileReader();
+  leser.onload = () => {
+    try {
+      const d = JSON.parse(leser.result);
+      if (!d || d.v !== 1 || typeof d.fragen !== "object" || typeof d.runden !== "number") throw new Error("Format");
+      const neu = leererStand();
+      neu.runden = Math.max(0, Math.floor(d.runden));
+      for (const [id, e] of Object.entries(d.fragen)) {
+        if (!NACH_ID.has(id) || !e || !Array.isArray(e.verlauf)) continue;
+        neu.fragen[id] = {
+          n: Math.max(0, Math.floor(Number(e.n) || 0)),
+          zuletzt: Math.max(0, Math.floor(Number(e.zuletzt) || 0)),
+          verlauf: e.verlauf.filter((w) => w === 0 || w === 0.5 || w === 1).slice(-VERLAUF_MAX),
+        };
+      }
+      stand = neu; standSpeichern();
+      toast(`Lernstand geladen (${Object.keys(neu.fragen).length} Fragen)`);
+      fortschrittZeigen();
+    } catch (e) {
+      toast("Datei nicht erkannt. Bitte eine MeteoFragen-Lernstanddatei wählen.");
+    }
+  };
+  leser.readAsText(datei);
+}
+
+/* ---------- Liste ---------- */
+const SUCHTEXT = new Map(FRAGEN.map((f) => [f.id, falten([f.titel, f.frage, f.antwort, ...(f.teile || []).map((t) => t.frage + " " + t.antwort)].join(" "))]));
+function listeZeigen() {
+  zeige("liste");
+  listeFiltern();
+}
+function listeFiltern() {
+  const begriffe = falten($("suche").value).split(/\s+/).filter(Boolean);
+  const treffer = FRAGEN.filter((f) => begriffe.every((b) => SUCHTEXT.get(f.id).includes(b)));
+  $("such-zahl").textContent = begriffe.length ? `${treffer.length} von ${FRAGEN.length} Fragen` : `${FRAGEN.length} Fragen`;
+  $("li-inhalt").innerHTML = THEMEN.map((t) => {
+    const fr = treffer.filter((f) => f.thema === t.id);
+    if (!fr.length) return "";
+    return `<p class="teil-kopf">${esc(t.id)}<span>${esc(t.name)}</span></p>` + fr.map((f) =>
+      `<button type="button" class="such-zeile" data-id="${esc(f.id)}"><b>${f.nr}</b><span>${f.titel ? esc(f.titel) + ": " : ""}${esc(kurz(nurText(f.frage), 140))}${f.korrigiert ? "<small>korrigiert gegenüber Skript</small>" : ""}${f.art !== "normal" ? "<small>Zeichenaufgabe</small>" : ""}</span></button>`).join("");
+  }).join("");
+}
+
+/* ---------- Panels ---------- */
+let panelAusloeser = null, panelArt = null;
+function panelOeffnen(art, label, titel, body, aktionen, breit) {
+  panelAusloeser = document.activeElement;
+  panelArt = art;
+  $("panel-label").textContent = label || "";
+  $("panel-titel").textContent = titel;
+  $("panel-body").innerHTML = body;
+  $("panel-body").className = "sheet-body" + (art === "zoom" ? " zoom-body" : "");
+  $("panel-sheet").classList.toggle("breit", !!breit);
+  const akt = $("panel-actions");
+  akt.innerHTML = aktionen || "";
+  akt.hidden = !aktionen;
+  $("panel").hidden = false;
+  $("panel-body").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  $("panel-titel").focus();
+}
+function panelSchliessen() {
+  if ($("panel").hidden) return;
+  $("panel").hidden = true;
+  document.body.style.overflow = "";
+  panelArt = null;
+  if (panelAusloeser && document.contains(panelAusloeser)) panelAusloeser.focus();
+}
+
+function fragePanel(id) {
+  const f = NACH_ID.get(id);
+  const kl = klasse(id), q = quote(id);
+  const zustand = !zaehlt(f) ? "Zeichenaufgabe" : q === null ? "neu" : `${kl}, ${Math.round(q * 100)} %`;
+  let body = `<div class="q-name">${frageHtml(f)}</div>`;
+  body += bilderBlock(f.frageBilder);
+  body += `<p class="eyebrow sub-eyebrow">${f.art === "normal" ? "Musterlösung" : "Lösung"}</p>` + loesungHtml(f);
+  panelOeffnen("frage", `${f.thema} ${THEMA_NAME[f.thema]} · ${zustand}`, f.titel || `Frage ${f.nr}`, body, "", true);
+}
+
+function bildZoom(src, alt) {
+  panelOeffnen("zoom", "Bild · antippen zum Vergrössern", alt, `<img src="${esc(src)}" alt="${esc(alt)}">`, "", true);
+}
+
+function infoPanel() {
+  panelOeffnen("info", "Hilfe", "So funktioniert MeteoFragen", `
+    <h3 class="help-h">Übungsarten</h3>
+    <p><strong>Ein Thema:</strong> die Fragen eines Skripts (9.1 bis 9.9). Bei Themen mit mehr als 6 Fragen wählen Sie 7, 15 oder alle.</p>
+    <p><strong>Querschnitt:</strong> ⅛, ¼, ⅓, ½ oder alle 76 Fragen. Die Anzahl wird aufgerundet und anteilig nach Themengrösse aus allen Themen zusammengestellt.</p>
+    <p><strong>Schwächen üben:</strong> Fragen, die Sie schon bewertet haben, sortiert nach Fehlerquote. Eine Frage fällt heraus, sobald sie zweimal in Folge mit «gewusst» bewertet wurde.</p>
+    <h3 class="help-h">Ablauf einer Frage</h3>
+    <p>Antwort überlegen (auf Wunsch Stichworte ins Notizfeld), dann <strong>Musterlösung</strong>. Danach bewerten Sie sich selbst: <strong>gewusst</strong> (100 %), <strong>teilweise</strong> (50 %) oder <strong>nicht gewusst</strong> (0 %).</p>
+    <p>Aufgaben aus 9.9 werden immer vollständig gestellt, mit allen Teilfragen, und als Ganzes bewertet.</p>
+    <h3 class="help-h">Zeichenaufgaben</h3>
+    <p>Bei Aufgaben zum Einzeichnen in eine Karte ist die Lösung in der Karte entfernt. Bei Skizzen und Stationssymbolen zeichnen Sie auf Papier. «Lösung» zeigt die richtige Karte bzw. Skizze. Zeichenaufgaben zählen nicht zum Score.</p>
+    <h3 class="help-h">Hilfen</h3>
+    <p>Bei Fragen zu Stationssymbolen öffnet «Legende Stationssymbole» eine Übersicht der Zeichen. Bilder lassen sich antippen und vergrössern.</p>
+    <h3 class="help-h">Wiederholung</h3>
+    <p>Was Sie nicht wussten, kommt nach drei anderen Fragen nochmals, höchstens zweimal. Für Score und Lernstand zählt nur der erste Versuch. Überspringen stellt eine Frage zurück.</p>
+    <h3 class="help-h">Lernstand</h3>
+    <p>Pro Frage werden die letzten ${VERLAUF_MAX} Bewertungen gespeichert. Ab 80 % gilt eine Frage als sicher, ab 40 % als teilweise, darunter als unsicher. Bei der Auswahl kommen nie gefragte Fragen zuerst, danach häufiger die unsicheren und lange nicht gefragten. Unter «Fortschritt» können Sie den Lernstand als Datei speichern, auf einem anderen Gerät laden oder zurücksetzen.</p>
+    <h3 class="help-h">Tastatur</h3>
+    <p>Leertaste oder Enter: Musterlösung. 1, 2, 3: gewusst, teilweise, nicht gewusst. Escape schliesst Panels.</p>
+    <h3 class="help-h">Installation</h3>
+    <p>Im Browser «Zum Home-Bildschirm» (iPhone: Teilen-Menü) bzw. «App installieren» wählen. Danach läuft MeteoFragen auch ohne Netz. <span id="offline-status"></span></p>
+    <h3 class="help-h">Quelle und Korrekturen</h3>
+    <p>Fragen und Antworten stammen aus den Skripten «SSS Wetterkunde, Prüfungsfragen» 9.1 und 9.3 bis 9.9. 28 Antworten sind fachlich korrigiert oder ergänzt; sie tragen den Hinweis «korrigiert gegenüber Skript».</p>
+    <h3 class="help-h">Datenschutz</h3>
+    <p>Kein Server, keine Anmeldung, keine Übertragung. Der Lernstand bleibt im Browser dieses Geräts${Speicher.dauerhaft() ? "" : " (hier nur bis zum Schliessen, weil der Browser das Speichern blockiert)"}.</p>`);
+  const s = $("offline-status");
+  if (s) s.textContent = navigator.serviceWorker && navigator.serviceWorker.controller ? "Offlinebetrieb ist aktiv." : "Offlinebetrieb ist noch nicht aktiv.";
+}
+
+function legendePanel() {
+  const L = "#C6D3E0", W = "#F1F6FB", B = "#D8A544";
+  const kreis = (fill) => `<svg viewBox="0 0 64 40" aria-hidden="true">${fill}</svg>`;
+  const k = (inner) => kreis(`<circle cx="32" cy="20" r="11" fill="none" stroke="${W}" stroke-width="2"/>${inner}`);
+  const sektor = (anteil) => {
+    if (anteil === 1) return `<circle cx="32" cy="20" r="11" fill="${W}"/>`;
+    const a = anteil * 2 * Math.PI, x = 32 + 11 * Math.sin(a), y = 20 - 11 * Math.cos(a);
+    return `<path d="M32 20 L32 9 A11 11 0 ${anteil > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="${W}"/>`;
+  };
+  const zeichen = (svg) => `<svg viewBox="0 0 64 40" aria-hidden="true">${svg}</svg>`;
+  const txt = (t, size) => `<text x="32" y="${size > 20 ? 30 : 27}" text-anchor="middle" font-size="${size}" font-family="Georgia,serif" fill="${W}">${t}</text>`;
+  // Windpfeil: Schaft nach links (Wind aus W), Fiedern nach oben (Nordhalbkugel)
+  const pfeil = (fiedern) => {
+    let s = `<circle cx="52" cy="24" r="5" fill="none" stroke="${W}" stroke-width="2"/><line x1="47" y1="24" x2="8" y2="24" stroke="${W}" stroke-width="2"/>`;
+    let x = 8;
+    for (const f of fiedern) {
+      if (f === 50) { s += `<path d="M${x} 24 L${x - 4} 6 L${x + 8} 24 Z" fill="${W}"/>`; x += 10; }
+      else if (f === 10) { s += `<line x1="${x}" y1="24" x2="${x - 5}" y2="8" stroke="${W}" stroke-width="2"/>`; x += 7; }
+      else { s += `<line x1="${x}" y1="24" x2="${x - 2.5}" y2="16" stroke="${W}" stroke-width="2"/>`; x += 7; }
+    }
+    return zeichen(s);
+  };
+  const reihe = (svg, text) => `<div class="leg-reihe">${svg}<span>${text}</span></div>`;
+  const modell = `<svg class="leg-gross" viewBox="0 0 340 170" role="img" aria-label="Aufbau einer Stationsmeldung">
+    <circle cx="200" cy="95" r="13" fill="none" stroke="${W}" stroke-width="2.4"/>
+    <line x1="190.8" y1="104.2" x2="130" y2="150" stroke="${W}" stroke-width="2.4"/>
+    <line x1="130" y1="150" x2="112" y2="132" stroke="${W}" stroke-width="2.4"/>
+    <line x1="140" y1="142.5" x2="122" y2="124.5" stroke="${W}" stroke-width="2.4"/>
+    <text x="142" y="58" font-size="24" font-family="Georgia,serif" fill="${W}" text-anchor="end">8</text>
+    <text x="232" y="58" font-size="24" font-family="Georgia,serif" fill="${W}">1002</text>
+    <text x="150" y="104" font-size="30" font-family="Georgia,serif" fill="${W}" text-anchor="end">,</text>
+    <g font-size="12" fill="${B}" font-family="system-ui,sans-serif">
+      <text x="20" y="40">Temperatur °C</text>
+      <text x="232" y="30">Luftdruck hPa</text>
+      <text x="20" y="100">Wetter</text>
+      <text x="222" y="100">Bedeckung</text>
+      <text x="20" y="165">Windpfeil zeigt woher</text>
+    </g></svg>`;
+  panelOeffnen("legende", "Lernhilfe", "Legende Stationssymbole", `
+    <p>Beispiel aus Frage 9.5-4: SW 5, 20 kn, Sprühregen, 8 °C, 1002 hPa.</p>
+    ${modell}
+    <h3 class="help-h">Wind</h3>
+    <p>Der Schaft zeigt vom Stationskreis in die Richtung, <strong>aus der</strong> der Wind weht. Die Fiedern stehen am Ende des Schafts.</p>
+    <div class="leg">
+      ${reihe(pfeil([5]), "<b>halbe Fieder</b> = 5 kn")}
+      ${reihe(pfeil([10]), "<b>ganze Fieder</b> = 10 kn")}
+      ${reihe(pfeil([10, 10]), "<b>2 Fiedern</b> = 20 kn (Bft 5)")}
+      ${reihe(pfeil([10, 10, 5]), "<b>2½ Fiedern</b> = 25 kn (Bft 6)")}
+      ${reihe(pfeil([50]), "<b>Dreieck</b> = 50 kn")}
+    </div>
+    <h3 class="help-h">Wetter</h3>
+    <div class="leg">
+      ${reihe(zeichen(txt(",", 34)), "<b>Sprühregen</b> (Niesel)")}
+      ${reihe(zeichen(`<circle cx="32" cy="20" r="4.5" fill="${W}"/>`), "<b>Regen</b>")}
+      ${reihe(zeichen(txt("✱", 22)), "<b>Schnee</b>")}
+      ${reihe(zeichen(`<path d="M22 16h20M22 24h20" stroke="${W}" stroke-width="2.4"/>`), "<b>diesig</b> (feuchter Dunst)")}
+      ${reihe(zeichen(`<path d="M22 13h20M22 20h20M22 27h20" stroke="${W}" stroke-width="2.4"/>`), "<b>Nebel</b>")}
+      ${reihe(zeichen(`<path d="M24 12h16L32 28Z" fill="none" stroke="${W}" stroke-width="2.2"/>`), "<b>Schauer</b>")}
+      ${reihe(zeichen(`<path d="M22 31V9h18l-6 9h8l-8 10" fill="none" stroke="${W}" stroke-width="2.2" stroke-linejoin="round"/>`), "<b>Gewitter</b>")}
+    </div>
+    <h3 class="help-h">Bedeckung (vereinfachte Skala)</h3>
+    <div class="leg">
+      ${reihe(k(""), "<b>leer</b>: wolkenlos")}
+      ${reihe(k(sektor(0.25)), "<b>¼ gefüllt</b>: heiter bis ¼ bedeckt")}
+      ${reihe(k(sektor(0.5)), "<b>½ gefüllt</b>: halb bedeckt")}
+      ${reihe(k(sektor(0.75)), "<b>¾ gefüllt</b>: wolkig bis ¾ bedeckt")}
+      ${reihe(k(sektor(1)), "<b>gefüllt</b>: bedeckt")}
+      ${reihe(k(`<path d="M24.2 12.2l15.6 15.6M39.8 12.2L24.2 27.8" stroke="${W}" stroke-width="2"/>`), "<b>liegendes Kreuz</b>: Bedeckungsgrad fraglich")}
+    </div>
+    <p style="margin-top:12px">Ausführliche Skala: Bedeckungsgrad in <strong>Achteln</strong>. Wolken nur am Horizont (bis etwa 10° Höhe) zählen nicht.</p>`);
+}
+
+function beendenPanel() {
+  panelOeffnen("beenden", "Runde", "Runde beenden?",
+    `<p>Die bisher bewerteten Fragen bleiben im Lernstand. Sie sehen danach die Auswertung der gestellten Fragen.</p>`,
+    `<button class="cta" type="button" id="btn-beenden-ja">Runde beenden</button><button class="ghost" type="button" data-schliessen>Weiter üben</button>`);
+}
+function resetPanel() {
+  panelOeffnen("reset", "Lernstand", "Lernstand zurücksetzen?",
+    `<p>Alle Bewertungen und die Rundenzahl werden gelöscht. Das lässt sich nicht rückgängig machen. Tipp: vorher «Lernstand speichern».</p>`,
+    `<button class="ghost danger scharf" type="button" id="btn-reset-ja">Ja, Lernstand löschen</button><button class="ghost" type="button" data-schliessen>Abbrechen</button>`);
+}
+
+/* ---------- Toast ---------- */
+let toastZeit = null;
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastZeit);
+  toastZeit = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ---------- Ereignisse ---------- */
+function zurueck() {
+  if (!$("panel").hidden) { panelSchliessen(); return; }
+  if (aktuell === "frage" && runde) { beendenPanel(); return; }
+  zeige("start"); startAufbauen();
+}
+
+$("zurueck").addEventListener("click", zurueck);
+$("btn-fortschritt").addEventListener("click", () => { if (aktuell === "frage") { toast("Während der Runde nicht verfügbar"); return; } fortschrittZeigen(); });
+$("btn-liste").addEventListener("click", () => { if (aktuell === "frage") { toast("Während der Runde nicht verfügbar"); return; } listeZeigen(); });
+$("btn-liste2").addEventListener("click", listeZeigen);
+$("btn-info").addEventListener("click", infoPanel);
+$("btn-info2").addEventListener("click", infoPanel);
+$("btn-start").addEventListener("click", () => rundeStarten(rundeZusammenstellen(einst)));
+$("btn-loesung").addEventListener("click", loesungZeigen);
+$("btn-skip").addEventListener("click", ueberspringen);
+$("btn-legende").addEventListener("click", legendePanel);
+$("btn-legende2").addEventListener("click", legendePanel);
+$("btn-weiter").addEventListener("click", () => bewerten(null));
+$("q-bewerten").addEventListener("click", (ev) => { const b = ev.target.closest(".bew"); if (b) bewerten(Number(b.dataset.wert)); });
+$("btn-fehler").addEventListener("click", () => rundeStarten(mischen(runde.fehler.map((id) => NACH_ID.get(id))), runde.quelle));
+$("btn-neu").addEventListener("click", () => { const q = runde ? runde.quelle : einst; rundeStarten(rundeZusammenstellen(q), q); });
+$("btn-home").addEventListener("click", () => { zeige("start"); startAufbauen(); });
+$("btn-export").addEventListener("click", exportieren);
+$("btn-import").addEventListener("click", () => $("datei-import").click());
+$("datei-import").addEventListener("change", (ev) => { const d = ev.target.files[0]; if (d) importieren(d); ev.target.value = ""; });
+$("btn-reset").addEventListener("click", resetPanel);
+$("suche").addEventListener("input", listeFiltern);
+
+document.addEventListener("click", (ev) => {
+  const z = ev.target.closest("[data-zoom]");
+  if (z) { bildZoom(z.dataset.zoom, z.dataset.alt); return; }
+  if (ev.target.closest("[data-schliessen]")) { panelSchliessen(); return; }
+  const idEl = ev.target.closest(".miss[data-id], .tile[data-id], .such-zeile[data-id]");
+  if (idEl) { fragePanel(idEl.dataset.id); return; }
+  if (ev.target.id === "btn-beenden-ja") { panelSchliessen(); runde.vorzeitig = true; ergebnisZeigen(); return; }
+  if (ev.target.id === "btn-reset-ja") { stand = leererStand(); standSpeichern(); panelSchliessen(); toast("Lernstand zurückgesetzt"); fortschrittZeigen(); return; }
+  if (panelArt === "zoom" && ev.target.closest(".zoom-body img")) { $("panel-body").classList.toggle("gross"); }
+});
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { if (!$("panel").hidden) { ev.preventDefault(); panelSchliessen(); } return; }
+  if (!$("panel").hidden) {
+    if (ev.key === "Tab") { // Fokus im Panel halten
+      const f = [...$("panel-sheet").querySelectorAll("button,[href],input,textarea,select,[tabindex]:not([tabindex='-1'])")].filter((e) => !e.hidden && e.offsetParent !== null);
+      if (!f.length) return;
+      if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+    }
+    return;
+  }
+  if (aktuell !== "frage" || !runde) return;
+  const imFeld = ev.target.matches("textarea,input");
+  if (!$("q-aktionen").hidden) {
+    if ((ev.key === " " || ev.key === "Enter") && !imFeld) { ev.preventDefault(); loesungZeigen(); }
+    else if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); loesungZeigen(); }
+    return;
+  }
+  if (imFeld) return;
+  if (!$("q-bewerten").hidden && ["1", "2", "3"].includes(ev.key)) { ev.preventDefault(); bewerten({ 1: 1, 2: 0.5, 3: 0 }[ev.key]); }
+  else if (!$("btn-weiter").hidden && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); bewerten(null); }
+});
+
+startAufbauen();
+zeige("start");
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+window.__meteo = { FRAGEN, THEMEN, get stand() { return stand; }, get runde() { return runde; }, anteilVerteilen, rundeZusammenstellen, schwachePool };
+</script>
+</body>
+</html>
