@@ -11,6 +11,8 @@ Style und Funktionen stammen aus [KVR II](https://github.com/tst1992/KVR-II).
   Wolken/Nebel/Gewitter, Fronten/Trog, Windsysteme/Seegang, Seewetterberichte,
   Aufgaben mit Wetterkarten). Aufgaben aus 9.9 werden immer mit allen Teilfragen gestellt.
 - 28 Antworten sind fachlich korrigiert und mit «korrigiert gegenüber Skript» markiert.
+- 19 Fragen haben eine gekürzte Musterlösung; der Knopf «Ausführlich» zeigt die ganze Antwort
+  (Kurzfassungen: `KURZ` in `quelle/fragen.py`).
 - Zeichenaufgaben: Karten ohne Lösung (Rot digital entfernt), Knopf «Lösung» zeigt die
   Karte bzw. Skizze mit Lösung. Sie zählen nicht zum Score.
 

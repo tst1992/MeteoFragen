@@ -6,7 +6,7 @@
    wird der alte Bestand verworfen. Alle Pfade sind relativ (GitHub Pages).
    ========================================================================== */
 
-const BESTAND = "meteo-ca1874ff";
+const BESTAND = "meteo-b81ea0f4";
 
 const DATEIEN = [
   "./",

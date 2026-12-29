@@ -4,7 +4,7 @@
 #   Zeile "## x"  Zwischentitel
 #   **x**         fett
 #   Leerzeile     neuer Absatz
-# Felder: thema, nr, frage, antwort, korrigiert, art ("normal" | "karte" | "skizze"),
+# Felder: thema, nr, frage, antwort, lang (ausführliche Antwort, siehe KURZ), korrigiert, art ("normal" | "karte" | "skizze"),
 #   frageBilder, antwortBilder, loesungBilder, legende, teile, kontext
 import json, sys
 
@@ -634,6 +634,112 @@ q("9.9", 5,
 titel="Aufgabe 5", art="karte",
 frageBilder=[B("bilder/9-9-5-karte.jpg", "Bodendruckvorhersagekarte vom 07.01.2009, ohne Lösung")],
 loesungBilder=[B("bilder/9-9-5-loesung.jpg", "Bodendruckvorhersagekarte mit Trog und markierten Okklusionsfronten in Rot")])
+
+# ---------------------------------------------------------------- Kurzfassungen
+# Die App zeigt die Kurzfassung als Musterlösung, die Antwort von oben bleibt
+# über den Knopf «Ausführlich» abrufbar. Schlüssel: Frage-ID, bei Teilfragen (ID, Teil).
+KURZ = {
+"9.1-5": """Der Luftdruck entsteht durch das **Gewicht der Luftsäule**, die über einer Fläche liegt.
+
+Er nimmt mit der **Höhe** ab und hängt ausserdem von **Temperatur** und **Dichte** der Luft ab.""",
+
+"9.3-1": """- **Corioliskraft:** lenkt den Wind nach rechts ab. Bei gleichem Isobarenabstand weht er in niedrigen Breiten stärker als in hohen.
+- **Reibungskraft:** bremst den Wind über See auf etwa 2/3 des geostrophischen Windes und lenkt ihn um etwa 22° zum tiefen Druck hin ab.
+- **Fliehkraft:** wirkt nur bei gekrümmten Isobaren. Sie **verstärkt** den Wind am Hoch (antizyklonal) und **schwächt** ihn am Tief (zyklonal). Bei geraden, parallelen Isobaren entfällt sie.""",
+
+"9.5-2": """Die Luft ist gesättigt, wenn die relative Feuchte 100 % erreicht. Zwei Wege:
+- **Abkühlung** bis zum Taupunkt. Beispiel: **Abkühlungsnebel im Frühjahr** über Nord- und Ostsee.
+- **Zufuhr von Wasserdampf** durch Verdunstung. Beispiel: **Verdunstungsnebel im Herbst** über Nord- und Ostsee.""",
+
+"9.5-15": """- mächtige, turmartige **Haufenwolken (Cumulonimben)**
+- der **Wind flaut ab** und frischt dann aus anderer Richtung böig auf
+- beim Eintreffen der Böenfront **fällt die Temperatur** und der **Luftdruck steigt sprunghaft**
+- **Störgeräusche** im Mittelwellenradio""",
+
+"9.6-7": """- Auf der **kalten Seite** des Hochs bringen nördliche Winde **kalte, wolkenreiche Luft** über das Wasser.
+- Im Hoch kann sich eine **Inversion** bilden, an der ausgedehnte **Stratusbewölkung** entsteht.""",
+
+"9.6-11": """- **Warmfront:** Cirrus, Cirrostratus, Altostratus, dann Nimbostratus mit **Dauerregen**
+- **Warmsektor:** Stratocumulus und Altocumulus mit **Sprühregen**
+- **Kaltfront:** hochreichende Cumulonimben mit **kräftigen Schauern**, oft Böen und Gewitter""",
+
+"9.6-20": """- **Was:** trogförmige Ausbuchtung der Isobaren, ähnlich der unteren Hälfte eines Tiefs.
+- **Gefährlich:** wenn die **Isobaren im Trog sehr eng** liegen. Dann drohen schwerste Stürme. Gewittergefahr besteht auch bei normalen Trögen.
+- **Was entsteht:** Der Wind weht vor und hinter der Trogachse aus verschiedenen Richtungen, dadurch bildet sich **Kreuzsee**.""",
+
+"9.6-21": """- In der Karte: **zyklonale Ausbuchtung der Isobaren**, meist mit engerem Isobarenabstand.
+- Nach Durchgang der Kaltfront **steigt der Luftdruck nicht**, sondern bleibt gleich oder fällt erneut.
+- Der Wind dreht **nicht auf NW**, sondern behält seine Richtung bei oder **dreht zurück**.
+- **Bewölkung und Niederschlag** nehmen wieder zu.""",
+
+"9.6-22": """Nach dem Durchgang einer Kalt- oder Okklusionsfront:
+- Der **Luftdruck bleibt gleich oder fällt weiter**, statt zu steigen.
+- Der **Wind dreht zurück** oder behält seine Richtung bei und **nimmt zu**, bis Sturmstärke möglich.
+- **Bewölkung und Niederschlag** nehmen wieder zu.""",
+
+"9.6-23": """- **Wind vor der Trogachse:** nimmt deutlich zu, bis **Sturmstärke**. Er behält seine Richtung bei oder dreht zurück.
+- **Wind beim Durchgang der Trogachse:** rasche, kräftige **Rechtsdrehung**, oft mit Böen.
+- **Seegang:** Durch die Winddrehung entsteht häufig eine **sehr gefährliche Kreuzsee**.""",
+
+"9.7-2": """- jährlich wiederkehrender Wind in der **Ägäis**, **Mai bis Oktober**
+- Richtung: im **Norden NE**, in der **Mitte N**, im **Süden NW**
+- Ursache: **Hoch über Südosteuropa, Tief über Kleinasien**
+- am stärksten im **Juli und August**, in der Mitte der Ägäis im Mittel **5 Bft**
+- **wolkenlos, gute Sicht**, teilweise unangenehmer Seegang""",
+
+"9.7-3": """Der **Mistral**:
+- kalter Wind, überwiegend aus **Nordwest**, durch den **Düseneffekt des Rhonetals** verstärkt
+- entsteht, wenn eine **Kaltfront über Frankreich nach S bis SE** zieht; ein **Tief bei Genua** verstärkt ihn
+- weht mit grosser Stärke, meist **1 bis 3 Tage**, gelegentlich deutlich länger
+- **wolkenlos, ausgezeichnete Fernsicht**""",
+
+"9.7-14": """Eine Kreuzsee entsteht, wenn sich **Wellenzüge aus verschiedenen Richtungen überlagern**, z. B. Dünung aus SW und Windsee aus WNW nach einer Kaltfront.
+
+Sie ist besonders gefährlich, weil einzelne Wellen die **doppelte kennzeichnende Wellenhöhe** erreichen können.""",
+
+"9.7-15": """**Grundsee** entsteht, wenn der Meeresboden bei **geringer Wassertiefe** die Wellen beeinflusst: Sie werden **steiler und brechen**.
+
+In der Nordsee laufen lange, hohe Wellen aus tiefem in flacheres Wasser. Durch die Grundberührung wird die **Orbitalbewegung abgebremst**. Die Wellen brechen, wenn ihre Höhe etwa **0,8 × die Wassertiefe** erreicht.""",
+
+"9.8-4": """1. **UKW-Seefunk**
+2. **Hörfunk**
+3. **NAVTEX**
+4. **SafetyNET** (Inmarsat)
+5. **Wetterfax oder RTTY** über Kurzwelle
+6. **Internet und Apps** (z. B. DWD)""",
+
+"9.8-5": """- **Richtung:** 8 Hauptrichtungen (N, NE, E usw.), Genauigkeit **± 22,5°**. Umlaufend nur bis 5 kn.
+- **Stärke:** Mittelwert über einen längeren Zeitraum. Bei Schauern oder der Angabe «böig» mit **2 Bft mehr** rechnen.
+- **Änderungen:** recht- oder rückdrehend wird erst **ab 45°** Änderung angegeben.""",
+
+("9.9-1", "1.2"): """- **Antizyklonale Bora:** Einfluss eines **Hochs** über Mittel- oder Osteuropa. Wolken an den Gebirgskämmen, über See Wolkenauflösung, **klare, trockene Luft**.
+- **Zyklonale Bora:** Einfluss einer **Mittelmeerzyklone**. Schichtbewölkung, heftige Sturmböen und **ergiebige Niederschläge**. Sie gilt als **gefährlicher**.""",
+
+("9.9-3", "1.3"): """**Begründung:** Das **Hoch** über Südskandinavien bestimmt das Wetter, die Lage ist **stabil**.
+
+- **Wind Ostsee:** schwach bis mässig aus **NE**
+- **Wind Nordsee:** schwach bis mässig aus **östlichen Richtungen**, leicht böig
+- **Wolken:** flache Cumulusbewölkung, am Nachmittag stärker
+- **Luftfeuchte** gering, **Sicht** gut, **keine Nebelgefahr**""",
+
+("9.9-4", "1.1"): """- **Sicht:** **gut**, ausser in Schauernähe
+- **Wettererscheinungen:** **Cumulus und Cumulonimbus** mit Schauern, auch **Gewitter mit Hagel oder Graupel** möglich
+- **Böigkeit:** **erhöht**, weil die Luft labil geschichtet ist. Böen etwa **2 Bft über dem Mittelwind**.""",
+
+("9.9-4", "1.5"): """Aufziehende **Schichtwolken** vor der Warmfront, in dieser Reihenfolge: **Cirrus**, **Cirrostratus**, **Altostratus**, **Nimbostratus**.""",
+}
+
+def kurzfassungen_einsetzen():
+    offen = set(KURZ)
+    for d in F:
+        for schluessel, ziel in [(d["id"], d)] + [((d["id"], t["nr"]), t) for t in d.get("teile", [])]:
+            if schluessel in KURZ:
+                ziel["lang"] = ziel["antwort"]
+                ziel["antwort"] = KURZ[schluessel]
+                offen.discard(schluessel)
+    if offen:
+        raise SystemExit(f"Kurzfassung ohne Frage: {offen}")
+kurzfassungen_einsetzen()
 
 # Formatierung/Rechtschreibung ohne inhaltliche Korrektur: nicht markiert.
 for d in F:

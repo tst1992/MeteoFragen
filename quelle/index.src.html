@@ -382,6 +382,21 @@ function bilderBlock(liste) {
 
 function frageLabel(f) { return `${f.thema} ${THEMA_NAME[f.thema]} · ${f.titel || "Frage " + f.nr}`; }
 
+// Antworttext; gibt es eine ausführliche Fassung, wechselt ein Knopf zwischen beiden
+function antwortHtml(a, klassen) {
+  const kasten = (text, attr) => `<div class="${klassen}"${attr}>${md(text)}</div>`;
+  if (!a.lang) return kasten(a.antwort, "");
+  return `<div class="fassungen">${kasten(a.antwort, ' data-fassung="kurz"')}${kasten(a.lang, ' data-fassung="lang" hidden')}<button type="button" class="fassung-knopf" data-fassung-wechsel aria-expanded="false">Ausführlich</button></div>`;
+}
+function fassungWechseln(knopf) {
+  const lang = knopf.getAttribute("aria-expanded") !== "true";
+  const box = knopf.closest(".fassungen");
+  box.querySelector('[data-fassung="kurz"]').hidden = lang;
+  box.querySelector('[data-fassung="lang"]').hidden = !lang;
+  knopf.setAttribute("aria-expanded", String(lang));
+  knopf.textContent = lang ? "Kurzfassung" : "Ausführlich";
+}
+
 // Musterlösung einer Frage als HTML (Runde und Panels)
 function loesungHtml(f) {
   let h = "";
@@ -390,9 +405,9 @@ function loesungHtml(f) {
   if (f.teile) {
     h += `<div class="teilfragen">` + f.teile.map((t) =>
       `<div class="teilfrage"><span class="tf-nr">${esc(t.nr)}</span><span class="tf-text">${md(t.frage).replace(/^<p>|<\/p>$/g, "")}${t.punkte ? `<span class="tf-pkt">${t.punkte} P.</span>` : ""}</span>
-       <div class="tf-antwort loesung md">${md(t.antwort)}</div></div>`).join("") + `</div>`;
+       <div class="tf-antwort">${antwortHtml(t, "loesung md")}</div></div>`).join("") + `</div>`;
   }
-  if (f.antwort) h += `<div class="loesung md${zeichnen ? " skizze" : ""}">${md(f.antwort)}</div>`;
+  if (f.antwort) h += antwortHtml(f, `loesung md${zeichnen ? " skizze" : ""}`);
   h += bilderBlock(zeichnen ? f.loesungBilder : f.antwortBilder);
   if (f.korrekturNotiz) h += `<p class="korr-notiz">${esc(f.korrekturNotiz)}</p>`;
   if (zeichnen) h += `<span class="ohne-wertung">Zeichenaufgabe · zählt nicht zum Score</span>`;
@@ -742,7 +757,7 @@ function importieren(datei) {
 }
 
 /* ---------- Liste ---------- */
-const SUCHTEXT = new Map(FRAGEN.map((f) => [f.id, falten([f.titel, f.frage, f.antwort, ...(f.teile || []).map((t) => t.frage + " " + t.antwort)].join(" "))]));
+const SUCHTEXT = new Map(FRAGEN.map((f) => [f.id, falten([f.titel, f.frage, f.antwort, f.lang || "", ...(f.teile || []).map((t) => [t.frage, t.antwort, t.lang || ""].join(" "))].join(" "))]));
 function listeZeigen() {
   zeige("liste");
   listeFiltern();
@@ -807,6 +822,7 @@ function infoPanel() {
     <p><strong>Schwächen üben:</strong> Fragen, die Sie schon bewertet haben, sortiert nach Fehlerquote. Eine Frage fällt heraus, sobald sie zweimal in Folge mit «gewusst» bewertet wurde.</p>
     <h3 class="help-h">Ablauf einer Frage</h3>
     <p>Antwort überlegen (auf Wunsch Stichworte ins Notizfeld), dann <strong>Musterlösung</strong>. Danach bewerten Sie sich selbst: <strong>gewusst</strong> (100 %), <strong>teilweise</strong> (50 %) oder <strong>nicht gewusst</strong> (0 %).</p>
+    <p>Bei 19 Fragen ist die Musterlösung gekürzt. Der Knopf <strong>Ausführlich</strong> zeigt die ganze Antwort.</p>
     <p>Aufgaben aus 9.9 werden immer vollständig gestellt, mit allen Teilfragen, und als Ganzes bewertet.</p>
     <h3 class="help-h">Zeichenaufgaben</h3>
     <p>Bei Aufgaben zum Einzeichnen in eine Karte ist die Lösung in der Karte entfernt. Bei Skizzen und Stationssymbolen zeichnen Sie auf Papier. «Lösung» zeigt die richtige Karte bzw. Skizze. Zeichenaufgaben zählen nicht zum Score.</p>
@@ -952,6 +968,8 @@ $("suche").addEventListener("input", listeFiltern);
 document.addEventListener("click", (ev) => {
   const z = ev.target.closest("[data-zoom]");
   if (z) { bildZoom(z.dataset.zoom, z.dataset.alt); return; }
+  const fw = ev.target.closest("[data-fassung-wechsel]");
+  if (fw) { fassungWechseln(fw); return; }
   if (ev.target.closest("[data-schliessen]")) { panelSchliessen(); return; }
   const idEl = ev.target.closest(".miss[data-id], .tile[data-id], .such-zeile[data-id]");
   if (idEl) { fragePanel(idEl.dataset.id); return; }
